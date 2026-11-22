@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useFest } from '../context/festcontext'
@@ -12,6 +11,19 @@ const TABS = [
   'Officials & News',
   'Photo Frames',
 ]
+
+const toLocalDateTimeInput = (value) => {
+  if (!value) return ''
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+
+  const pad = (number) => String(number).padStart(2, '0')
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
 
 export default function AdminPage() {
   const {
@@ -50,6 +62,7 @@ export default function AdminPage() {
     division_id: '',
     bio: '',
   })
+
   const [eventForm, setEventForm] = useState({
     name: '',
     category: 'Senior',
@@ -58,7 +71,11 @@ export default function AdminPage() {
     event_date: '',
     status: 'upcoming',
   })
+
+  const [editingEventId, setEditingEventId] = useState(null)
+
   const [regForm, setRegForm] = useState({ event_id: '', member_id: '' })
+
   const [resultForm, setResultForm] = useState({
     event_id: '',
     member_id: '',
@@ -66,6 +83,7 @@ export default function AdminPage() {
     position: 1,
     points: 10,
   })
+
   const [officialForm, setOfficialForm] = useState({
     name: '',
     designation: '',
@@ -73,11 +91,13 @@ export default function AdminPage() {
     bio: '',
     display_order: 0,
   })
+
   const [newsForm, setNewsForm] = useState({
     title: '',
     content: '',
     is_published: true,
   })
+
   const [frameTitle, setFrameTitle] = useState('')
 
   const notify = (text) => {
@@ -391,6 +411,70 @@ export default function AdminPage() {
     }
   }
 
+  // EDIT / RESCHEDULE EVENT
+  const resetEventForm = () => {
+    setEditingEventId(null)
+    setEventForm({
+      name: '',
+      category: 'Senior',
+      description: '',
+      venue: '',
+      event_date: '',
+      status: 'upcoming',
+    })
+  }
+
+  const editEvent = (event) => {
+    setEditingEventId(event.id)
+
+    setEventForm({
+      name: event.name || '',
+      category: event.category || 'Senior',
+      description: event.description || '',
+      venue: event.venue || '',
+      event_date: toLocalDateTimeInput(event.event_date),
+      status: event.status || 'upcoming',
+    })
+
+    setActiveTab('Events & Roster')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const updateEvent = async (e) => {
+    e.preventDefault()
+    if (!editingEventId) return
+
+    setBusy(true)
+
+    try {
+      const payload = {
+        name: eventForm.name.trim(),
+        category: eventForm.category,
+        description: eventForm.description,
+        venue: eventForm.venue,
+        event_date: eventForm.event_date
+          ? new Date(eventForm.event_date).toISOString()
+          : null,
+        status: eventForm.status,
+      }
+
+      const { error } = await supabase
+        .from('events')
+        .update(payload)
+        .eq('id', editingEventId)
+
+      if (error) throw error
+
+      await refreshData()
+      resetEventForm()
+      notify('✓ Event updated successfully!')
+    } catch (err) {
+      alert(err.message || 'Unable to update event.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   // REGISTER PARTICIPANT
   const registerParticipant = async (e) => {
     e.preventDefault()
@@ -442,8 +526,7 @@ export default function AdminPage() {
       notify('✓ Result published & leaderboard updated!')
     }
   }
-
-  // ADD OFFICIAL
+    // ADD OFFICIAL
   const addOfficial = async (e) => {
     e.preventDefault()
     setBusy(true)
@@ -875,14 +958,16 @@ export default function AdminPage() {
           </div>
         </div>
       )}
-
-      {/* 4. EVENTS & ROSTER */}
+            {/* 4. EVENTS & ROSTER */}
       {activeTab === 'Events & Roster' && (
         <div className="admin-split">
           <div className="admin-panel-box">
-            <h2>Create Event</h2>
+            <h2>{editingEventId ? 'Edit Event' : 'Create Event'}</h2>
 
-            <form onSubmit={addEvent} className="admin-form">
+            <form
+              onSubmit={editingEventId ? updateEvent : addEvent}
+              className="admin-form"
+            >
               <input
                 type="text"
                 placeholder="Event Name (e.g., Classical Solo Song)"
@@ -935,6 +1020,20 @@ export default function AdminPage() {
                 }
               />
 
+              <select
+                value={eventForm.status}
+                onChange={(e) =>
+                  setEventForm({
+                    ...eventForm,
+                    status: e.target.value,
+                  })
+                }
+              >
+                <option value="upcoming">Upcoming</option>
+                <option value="ongoing">Ongoing</option>
+                <option value="completed">Completed</option>
+              </select>
+
               <textarea
                 rows="2"
                 placeholder="Event rules or description"
@@ -947,13 +1046,29 @@ export default function AdminPage() {
                 }
               />
 
-              <button
-                type="submit"
-                disabled={busy}
-                className="primary-button"
-              >
-                Create Event
-              </button>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="primary-button"
+                >
+                  {busy
+                    ? 'Saving...'
+                    : editingEventId
+                      ? 'Save Event Changes'
+                      : 'Create Event'}
+                </button>
+
+                {editingEventId && (
+                  <button
+                    type="button"
+                    onClick={resetEventForm}
+                    className="secondary-button"
+                  >
+                    Cancel Editing
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="admin-list">
@@ -963,12 +1078,23 @@ export default function AdminPage() {
                     <strong>{ev.name}</strong> [{ev.category}]
                   </span>
 
-                  <button
-                    onClick={() => deleteRow('events', ev.id)}
-                    className="delete-btn"
-                  >
-                    Delete
-                  </button>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => editEvent(ev)}
+                      className="secondary-button"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => deleteRow('events', ev.id)}
+                      className="delete-btn"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
