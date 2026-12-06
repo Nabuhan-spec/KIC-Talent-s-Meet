@@ -1,0 +1,18 @@
+{
+  "name": "KIC Talent's Meet",
+  "short_name": "KIC Fest",
+  "description": "Official digital platform for KIC Talent's Meet",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#100d1c",
+  "theme_color": "#100d1c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {
 } from 'react'
 
 import { supabase } from '../lib/supabase'
+import { showFestivalNotification } from '../lib/notifications'
 
 const FestContext = createContext(null)
 
@@ -215,6 +216,58 @@ export function FestProvider({ children }) {
 
   useEffect(() => {
     refreshData()
+  }, [refreshData])
+
+  useEffect(() => {
+    let active = true
+
+    const channel = supabase
+      .channel('festival-live-updates')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'announcements' },
+        async (payload) => {
+          if (!active || !payload.new?.is_published) return
+          await refreshData()
+          showFestivalNotification(payload.new.title || 'New announcement', {
+            body: payload.new.message || 'A new festival announcement was published.',
+            tag: `announcement-${payload.new.id}`,
+            data: { url: '/events' }
+          })
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'results' },
+        async (payload) => {
+          if (!active) return
+          await refreshData()
+          showFestivalNotification('Leaderboard updated', {
+            body: 'New event results have been published.',
+            tag: `result-${payload.new?.id || payload.old?.id || Date.now()}`,
+            data: { url: '/leaderboard' }
+          })
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'events' },
+        async (payload) => {
+          if (!active) return
+          await refreshData()
+          showFestivalNotification(payload.new?.name || 'Event update', {
+            body: 'The event schedule or status was updated.',
+            tag: `event-${payload.new?.id}`,
+            data: { url: '/events' }
+          })
+        }
+      )
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
   }, [refreshData])
 
   return (

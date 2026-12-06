@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
+import { requestNotificationPermission } from '../lib/notifications'
 
 export default function Layout() {
   const { settings, isAdmin } = useFest()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [notificationStatus, setNotificationStatus] = useState(() => {
+    if (!('Notification' in window)) return 'unsupported'
+    return Notification.permission
+  })
 
   const festTitle = settings?.festival_name || 'YOURFEST'
+
+  const enableNotifications = async () => {
+    const permission = await requestNotificationPermission()
+    setNotificationStatus(permission)
+  }
 
   return (
     <div className="site-wrapper">
@@ -44,6 +54,18 @@ export default function Layout() {
         </div>
 
         <div className="nav-right-actions">
+          {notificationStatus !== 'unsupported' && notificationStatus !== 'granted' && (
+            <button
+              type="button"
+              className="notification-toggle"
+              onClick={enableNotifications}
+              title="Enable live festival alerts"
+              aria-label="Enable live festival alerts"
+            >
+              <span aria-hidden="true">🔔</span>
+              <span className="notification-toggle-label">Alerts</span>
+            </button>
+          )}
           <Link to="/studio" className="nav-button">Photo Studio ↗</Link>
           <button
             className="mobile-menu-toggle"
