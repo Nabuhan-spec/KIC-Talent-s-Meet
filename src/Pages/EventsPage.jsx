@@ -2,6 +2,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
+import { getEventEndTime, getEventState } from '../lib/eventStatus'
 
 const CATEGORIES = ['All', 'Senior', 'Junior', 'Sub-Junior', 'House', 'General']
 
@@ -17,22 +18,8 @@ const formatDate = (date, options = {}) => {
   })
 }
 
-const getEventState = (event) => {
-  if (String(event.status || '').toLowerCase() === 'completed') {
-    return 'completed'
-  }
-
-  if (!event.event_date) return 'unscheduled'
-
-  const time = new Date(event.event_date).getTime()
-
-  if (!Number.isFinite(time)) return 'unscheduled'
-
-  return Date.now() >= time ? 'ongoing' : 'upcoming'
-}
-
-function Countdown({ date }) {
-  const [now, setNow] = useState(Date.now())
+function Countdown({ date, endAt }) {
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000)
@@ -46,6 +33,14 @@ function Countdown({ date }) {
   if (!Number.isFinite(target)) return <span className="fest-no-time">Invalid schedule</span>
 
   if (now >= target) {
+    if (endAt && now >= new Date(endAt).getTime()) {
+      return (
+        <div className="fest-live-label">
+          <span className="fest-live-indicator" />
+          EVENT COMPLETED
+        </div>
+      )
+    }
     return (
       <div className="fest-live-label">
         <span className="fest-live-indicator" />
@@ -75,7 +70,7 @@ function Countdown({ date }) {
   )
 }
 
-function EventModal({ event, onClose, participants, members, teams, results }) {
+function EventModal({ event, onClose, participants, members, teams, results, now }) {
   useEffect(() => {
     const handleKey = (e) => {
       if (e.key === 'Escape') onClose()
@@ -139,19 +134,27 @@ function EventModal({ event, onClose, participants, members, teams, results }) {
               <strong>{event.category || 'General'}</strong>
             </div>
             <div>
+              <span>EVENT TYPE</span>
+              <strong>{event.event_type === 'off-stage' ? 'Off-stage' : 'Stage'}</strong>
+            </div>
+            <div>
+              <span>DURATION</span>
+              <strong>{event.duration_minutes ? `${event.duration_minutes} minutes` : '60 minutes'}</strong>
+            </div>
+            <div>
               <span>PARTICIPANTS</span>
               <strong>{eventParticipants.length} registered</strong>
             </div>
           </div>
 
-          {getEventState(event) === 'upcoming' && (
+          {getEventState(event, now) === 'upcoming' && (
             <div className="fest-modal-countdown">
               <span>COUNTDOWN TO THE EVENT</span>
-              <Countdown date={event.event_date} />
+              <Countdown date={event.event_date} endAt={getEventEndTime(event)} />
             </div>
           )}
 
-          {getEventState(event) === 'ongoing' && (
+          {getEventState(event, now) === 'ongoing' && (
             <div className="fest-modal-countdown">
               <span>EVENT STATUS</span>
               <div className="fest-live-label">
@@ -245,6 +248,12 @@ export default function EventsPage() {
   )
   const [search, setSearch] = useState('')
   const [activeEvent, setActiveEvent] = useState(null)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const handleCategoryChange = (category) => {
     setSelectedCategory(category)
@@ -281,14 +290,14 @@ export default function EventsPage() {
   }, [sortedEvents, selectedCategory, search])
 
   const upcomingEvents = sortedEvents.filter(
-    (event) => getEventState(event) === 'upcoming'
+    (event) => getEventState(event, now) === 'upcoming'
   )
 
   const featuredEvent = upcomingEvents[0]
 
   const totalParticipants = participants.length
   const completedCount = events.filter(
-    (event) => getEventState(event) === 'completed'
+    (event) => getEventState(event, now) === 'completed'
   ).length
 
   const getParticipantCount = (eventId) =>
@@ -399,7 +408,10 @@ export default function EventsPage() {
 
             <div className="fest-featured-timer">
               <span>THE COUNTDOWN</span>
-              <Countdown date={featuredEvent.event_date} />
+              <Countdown
+                date={featuredEvent.event_date}
+                endAt={getEventEndTime(featuredEvent)}
+              />
               <small>UNTIL THE STAGE COMES ALIVE</small>
             </div>
             <span className="fest-featured-number">01</span>
@@ -451,7 +463,7 @@ export default function EventsPage() {
             </div>
           ) : (
             filteredEvents.map((event, index) => {
-              const state = getEventState(event)
+              const state = getEventState(event, now)
               const eventResults = results.filter(
                 (result) => result.event_id === event.id
               )
@@ -486,6 +498,9 @@ export default function EventsPage() {
                     <div className="fest-timeline-main">
                       <div className="fest-timeline-tags">
                         <span>{event.category || 'GENERAL'}</span>
+                        <span>
+                          {event.event_type === 'off-stage' ? 'OFF-STAGE' : 'STAGE'}
+                        </span>
                         <span className={`fest-state fest-state-${state}`}>
                           {state === 'upcoming'
                             ? 'UPCOMING'
@@ -518,7 +533,10 @@ export default function EventsPage() {
                       {state === 'upcoming' && (
                         <div className="fest-card-countdown">
                           <span>STARTS IN</span>
-                          <Countdown date={event.event_date} />
+                          <Countdown
+                            date={event.event_date}
+                            endAt={getEventEndTime(event)}
+                          />
                         </div>
                       )}
                     </div>
@@ -547,6 +565,7 @@ export default function EventsPage() {
           members={members}
           teams={teams}
           results={results}
+          now={now}
         />
       )}
     </div>

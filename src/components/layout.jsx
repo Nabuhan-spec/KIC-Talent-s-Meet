@@ -12,7 +12,7 @@ export default function Layout() {
   })
   const [installPrompt, setInstallPrompt] = useState(null)
 
-  const festTitle = settings?.festival_name || 'YOURFEST'
+  const appName = 'IQDAM'
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (event) => {
@@ -47,20 +47,11 @@ export default function Layout() {
       <nav className="navbar">
         <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
           {settings?.logo_url ? (
-            <img src={settings.logo_url} alt={festTitle} className="brand-logo-img" />
+            <img src={settings.logo_url} alt={appName} className="brand-logo-img" />
           ) : (
-            <img src="/fest-logo.jpeg" alt={festTitle} className="brand-logo-img" />
+            <img src="/fest-logo.jpeg" alt={appName} className="brand-logo-img" />
           )}
-          <span>
-            {festTitle.includes('FEST') ? (
-              <>
-                {festTitle.replace('FEST', '')}
-                <span className="brand-highlight">FEST</span>
-              </>
-            ) : (
-              festTitle
-            )}
-          </span>
+          <span>{appName}</span>
         </Link>
 
         <div className={`nav-links ${menuOpen ? 'mobile-open' : ''}`}>
@@ -83,7 +74,7 @@ export default function Layout() {
               type="button"
               className="pwa-install-button"
               onClick={installApp}
-              aria-label="Install KIC Talent's Meet"
+              aria-label="Install IQDAM"
             >
               <span aria-hidden="true">↓</span>
               <span className="pwa-install-label">Install</span>
@@ -118,8 +109,8 @@ export default function Layout() {
 
       <footer className="footer">
         <Link to="/" className="brand">
-          <img src="/fest-logo.jpeg" alt={festTitle} className="brand-logo-img" />
-          <span>{festTitle}</span>
+          <img src="/fest-logo.jpeg" alt={appName} className="brand-logo-img" />
+          <span>{appName}</span>
         </Link>
         <span>© {new Date().getFullYear()} • {settings?.venue || 'COLLEGE ARTS FESTIVAL'}</span>
         <div className="footer-links">

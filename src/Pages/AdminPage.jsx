@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useFest } from '../context/festcontext'
+import { getEventState } from '../lib/eventStatus'
 
 const TABS = [
   'Branding',
@@ -69,6 +70,8 @@ export default function AdminPage() {
     description: '',
     venue: '',
     event_date: '',
+    duration_minutes: 60,
+    event_type: 'stage',
     status: 'upcoming',
   })
 
@@ -384,9 +387,11 @@ export default function AdminPage() {
     try {
       const payload = {
         ...eventForm,
+        duration_minutes: Number(eventForm.duration_minutes) || 60,
         event_date: eventForm.event_date
           ? new Date(eventForm.event_date).toISOString()
           : null,
+        status: 'upcoming',
       }
 
       const { error } = await supabase.from('events').insert([payload])
@@ -399,6 +404,8 @@ export default function AdminPage() {
         description: '',
         venue: '',
         event_date: '',
+        duration_minutes: 60,
+        event_type: 'stage',
         status: 'upcoming',
       })
 
@@ -420,6 +427,8 @@ export default function AdminPage() {
       description: '',
       venue: '',
       event_date: '',
+      duration_minutes: 60,
+      event_type: 'stage',
       status: 'upcoming',
     })
   }
@@ -433,6 +442,8 @@ export default function AdminPage() {
       description: event.description || '',
       venue: event.venue || '',
       event_date: toLocalDateTimeInput(event.event_date),
+      duration_minutes: event.duration_minutes || 60,
+      event_type: event.event_type || 'stage',
       status: event.status || 'upcoming',
     })
 
@@ -452,10 +463,12 @@ export default function AdminPage() {
         category: eventForm.category,
         description: eventForm.description,
         venue: eventForm.venue,
+        duration_minutes: Number(eventForm.duration_minutes) || 60,
+        event_type: eventForm.event_type,
         event_date: eventForm.event_date
           ? new Date(eventForm.event_date).toISOString()
           : null,
-        status: eventForm.status,
+        status: 'upcoming',
       }
 
       const { error } = await supabase
@@ -1020,18 +1033,32 @@ export default function AdminPage() {
                 }
               />
 
-              <select
-                value={eventForm.status}
+              <input
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Duration in minutes"
+                value={eventForm.duration_minutes}
                 onChange={(e) =>
                   setEventForm({
                     ...eventForm,
-                    status: e.target.value,
+                    duration_minutes: e.target.value,
+                  })
+                }
+                required
+              />
+
+              <select
+                value={eventForm.event_type}
+                onChange={(e) =>
+                  setEventForm({
+                    ...eventForm,
+                    event_type: e.target.value,
                   })
                 }
               >
-                <option value="upcoming">Upcoming</option>
-                <option value="ongoing">Ongoing</option>
-                <option value="completed">Completed</option>
+                <option value="stage">Stage Event</option>
+                <option value="off-stage">Off-Stage Event</option>
               </select>
 
               <textarea
@@ -1072,31 +1099,37 @@ export default function AdminPage() {
             </form>
 
             <div className="admin-list">
-              {events.map((ev) => (
-                <div className="admin-list-item" key={ev.id}>
-                  <span>
-                    <strong>{ev.name}</strong> [{ev.category}]
-                  </span>
+              {events.map((ev) => {
+                const state = getEventState(ev)
+                return (
+                  <div className="admin-list-item" key={ev.id}>
+                    <span>
+                      <strong>{ev.name}</strong> [{ev.category}]
+                      <small style={{ display: 'block', color: 'var(--muted)', marginTop: '4px' }}>
+                        {ev.event_type === 'off-stage' ? 'Off-stage' : 'Stage'} · {ev.duration_minutes || 60} min · {state}
+                      </small>
+                    </span>
 
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      onClick={() => editEvent(ev)}
-                      className="secondary-button"
-                    >
-                      Edit
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => editEvent(ev)}
+                        className="secondary-button"
+                      >
+                        Edit
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => deleteRow('events', ev.id)}
-                      className="delete-btn"
-                    >
-                      Delete
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteRow('events', ev.id)}
+                        className="delete-btn"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
 

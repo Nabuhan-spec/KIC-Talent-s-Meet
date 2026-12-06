@@ -1,7 +1,7 @@
 {
-  "name": "KIC Talent's Meet",
-  "short_name": "KIC Fest",
-  "description": "Official digital platform for KIC Talent's Meet",
+  "name": "IQDAM",
+  "short_name": "IQDAM",
+  "description": "Official IQDAM festival app",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

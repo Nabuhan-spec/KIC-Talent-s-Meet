@@ -35,8 +35,7 @@ export default function HomePage() {
           </div>
 
           <h1>
-            Beyond<br />
-            <span className="gradient-text">Ordinary.</span>
+            <span className="gradient-text">PROGRESS WITH PURPOSE.</span>
           </h1>
 
           <p className="hero-description">
