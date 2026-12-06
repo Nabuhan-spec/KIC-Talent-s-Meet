@@ -11,8 +11,17 @@ export default function Layout() {
     return Notification.permission
   })
   const [installPrompt, setInstallPrompt] = useState(null)
+  const [isScrolled, setIsScrolled] = useState(false)
 
-  const appName = 'IQDAM'
+  const appName = 'IQDAM 2K26'
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 24)
+
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [])
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (event) => {
@@ -44,13 +53,9 @@ export default function Layout() {
 
   return (
     <div className="site-wrapper">
-      <nav className="navbar">
+      <nav className={`navbar ${isScrolled ? 'navbar-scrolled' : ''}`}>
         <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
-          {settings?.logo_url ? (
-            <img src={settings.logo_url} alt={appName} className="brand-logo-img" />
-          ) : (
-            <img src="/fest-logo.jpeg" alt={appName} className="brand-logo-img" />
-          )}
+          <img src="/iqdam-symbol.png" alt="" className="brand-logo-img" />
           <span>{appName}</span>
         </Link>
 
@@ -74,7 +79,7 @@ export default function Layout() {
               type="button"
               className="pwa-install-button"
               onClick={installApp}
-              aria-label="Install IQDAM"
+              aria-label="Install IQDAM 2K26"
             >
               <span aria-hidden="true">↓</span>
               <span className="pwa-install-label">Install</span>
@@ -108,10 +113,13 @@ export default function Layout() {
       </main>
 
       <footer className="footer">
-        <Link to="/" className="brand">
-          <img src="/fest-logo.jpeg" alt={appName} className="brand-logo-img" />
-          <span>{appName}</span>
-        </Link>
+        <div className="footer-identity">
+          <Link to="/" className="brand">
+            <img src="/iqdam-symbol.png" alt="" className="brand-logo-img" />
+            <span>{appName}</span>
+          </Link>
+          <span className="footer-tagline">PROGRESS WITH PURPOSE</span>
+        </div>
         <span>© {new Date().getFullYear()} • {settings?.venue || 'COLLEGE ARTS FESTIVAL'}</span>
         <div className="footer-links">
           <Link to="/leaderboard">Leaderboard</Link>

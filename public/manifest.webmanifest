@@ -1,7 +1,7 @@
 {
-  "name": "IQDAM",
-  "short_name": "IQDAM",
-  "description": "Official IQDAM festival app",
+  "name": "IQDAM 2K26",
+  "short_name": "IQDAM 2K26",
+  "description": "Official IQDAM 2K26 festival app",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

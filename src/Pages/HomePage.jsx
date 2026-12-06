@@ -34,9 +34,21 @@ export default function HomePage() {
             {settings?.event_dates || 'THE OFFICIAL FESTIVAL WEBSITE'}
           </div>
 
+          <div className="hero-identity">
+            <span className="hero-brand-name">IQDAM</span>
+            <span className="hero-edition">2K26 · KIC TALENT'S MEET</span>
+          </div>
+
           <h1>
-            <span className="gradient-text">PROGRESS WITH PURPOSE.</span>
+            PROGRESS
+            <br />
+            <span className="gradient-text">WITH PURPOSE.</span>
           </h1>
+
+          <p className="hero-manifesto">
+            “True progress is not merely moving ahead, but moving ahead in the
+            right direction.”
+          </p>
 
           <p className="hero-description">
             {settings?.introduction ||

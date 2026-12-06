@@ -1,6 +1,6 @@
 /* global clients */
 
-const CACHE_NAME = 'kic-festival-v5'
+const CACHE_NAME = 'kic-festival-v6'
 const APP_SHELL = [
   '/',
   '/favicon.svg',
