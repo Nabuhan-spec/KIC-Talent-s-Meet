@@ -9,6 +9,7 @@ import LeaderboardPage from "./Pages/LeaderboardPage";
 import OfficialsPage from "./Pages/OfficialsPage";
 import PhotoStudioPage from "./Pages/PhotoStudioPage";
 import AdminPage from "./Pages/AdminPage";
+import LivePage from "./Pages/LivePage";
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/officials" element={<OfficialsPage />} />
             <Route path="/studio" element={<PhotoStudioPage />} />
+            <Route path="/live" element={<LivePage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

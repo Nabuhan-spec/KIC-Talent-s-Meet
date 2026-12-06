@@ -2352,6 +2352,181 @@ textarea:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+.live-page {
+  width: min(1200px, 100%);
+  min-height: 70vh;
+  margin: 0 auto;
+  padding: 154px 6% 96px;
+}
+
+.live-heading {
+  margin-bottom: 36px;
+}
+
+.live-heading h1 {
+  margin: 14px 0 10px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(54px, 8vw, 92px);
+  font-weight: 600;
+  letter-spacing: -.075em;
+  line-height: .98;
+}
+
+.live-heading h1 span {
+  color: #d9b875;
+}
+
+.live-heading > p,
+.live-details > p,
+.live-message > p {
+  color: #aeb4c4;
+  line-height: 1.75;
+}
+
+.live-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.live-player {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(217, 184, 117, .26);
+  border-radius: 18px;
+  background: #070a12;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+}
+
+.live-player iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.live-details,
+.live-message {
+  padding: 28px;
+  border: 1px solid rgba(245, 242, 234, .12);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(128, 87, 217, .13), transparent 16rem),
+    linear-gradient(145deg, #172139, #111827);
+}
+
+.live-platform {
+  color: #d9b875;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .15em;
+}
+
+.live-details h2,
+.live-message h2 {
+  margin: 16px 0 10px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 25px;
+  letter-spacing: -.04em;
+}
+
+.live-details .primary-button {
+  display: inline-flex;
+  margin-top: 12px;
+}
+
+.live-message {
+  max-width: 760px;
+}
+
+.live-message .secondary-button {
+  display: inline-flex;
+  margin-top: 14px;
+}
+
+.live-message-error {
+  border-color: rgba(235, 119, 119, .34);
+}
+
+.live-admin-form {
+  max-width: 760px;
+}
+
+.live-admin-form h2 {
+  margin: 10px 0;
+}
+
+.live-admin-form > p,
+.live-admin-form small {
+  color: #aeb4c4;
+  line-height: 1.7;
+}
+
+.live-admin-form label {
+  display: block;
+  margin: 22px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.live-admin-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid rgba(245, 242, 234, .16);
+  border-radius: 8px;
+  outline: none;
+  background: #111827;
+  color: #f5f2ea;
+}
+
+.live-admin-form input:focus {
+  border-color: #d9b875;
+  box-shadow: 0 0 0 3px rgba(217, 184, 117, .12);
+}
+
+.live-admin-form small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.live-admin-form .primary-button {
+  margin-top: 20px;
+}
+
+@media (max-width: 760px) {
+  .live-page {
+    padding: 125px 6% 72px;
+  }
+
+  .live-content {
+    grid-template-columns: 1fr;
+  }
+
+  .live-details {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .live-page {
+    padding: 112px 20px 60px;
+  }
+
+  .live-heading {
+    margin-bottom: 26px;
+  }
+
+  .live-player {
+    border-radius: 12px;
+  }
+}
 /* =========================================
    TEAM & MEMBERS PAGE
    All styles are scoped with tp-
@@ -6729,17 +6904,6 @@ body {
   color: transparent;
 }
 
-.hero-manifesto {
-  max-width: 510px;
-  margin: 26px 0 16px;
-  padding-left: 17px;
-  border-left: 2px solid var(--orange);
-  color: #ddd4c1;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: clamp(15px, 1.6vw, 19px);
-  line-height: 1.6;
-}
-
 .hero-description {
   max-width: 520px;
   color: #aeb4c4;
@@ -7548,10 +7712,6 @@ body {
     letter-spacing: -.07em;
   }
 
-  .hero-manifesto {
-    margin-top: 22px;
-  }
-
   .hero-meta-badges,
   .hero-actions {
     justify-content: flex-start;
@@ -7636,10 +7796,6 @@ body {
   .hero-edition {
     font-size: 8px;
     letter-spacing: 1.2px;
-  }
-
-  .hero-manifesto {
-    font-size: 15px;
   }
 
   .hero-meta-badges {

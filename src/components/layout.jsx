@@ -66,6 +66,7 @@ export default function Layout() {
           <NavLink to="/leaderboard" onClick={() => setMenuOpen(false)}>Leaderboard</NavLink>
           <NavLink to="/officials" onClick={() => setMenuOpen(false)}>Officials</NavLink>
           <NavLink to="/studio" onClick={() => setMenuOpen(false)}>Photo Studio</NavLink>
+          <NavLink to="/live" onClick={() => setMenuOpen(false)}>Watch Live</NavLink>
           {isAdmin && (
             <NavLink to="/admin" className="admin-pill" onClick={() => setMenuOpen(false)}>
               Admin Panel
@@ -122,6 +123,7 @@ export default function Layout() {
         </div>
         <span>© {new Date().getFullYear()} • {settings?.venue || 'COLLEGE ARTS FESTIVAL'}</span>
         <div className="footer-links">
+          <Link to="/live">Watch Live</Link>
           <Link to="/leaderboard">Leaderboard</Link>
           <Link to="/officials">Officials</Link>
           <Link to="/admin">{isAdmin ? 'Dashboard' : 'Admin'}</Link>

@@ -45,11 +45,6 @@ export default function HomePage() {
             <span className="gradient-text">WITH PURPOSE.</span>
           </h1>
 
-          <p className="hero-manifesto">
-            “True progress is not merely moving ahead, but moving ahead in the
-            right direction.”
-          </p>
-
           <p className="hero-description">
             {settings?.introduction ||
               'A celebration of creativity, talent, culture and competition. One stage. Countless possibilities.'}

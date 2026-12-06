@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useFest } from '../context/festcontext'
 import { getEventState } from '../lib/eventStatus'
+import { getYouTubeVideoId } from '../lib/youtube'
 
 const TABS = [
   'Branding',
+  'Live Stream',
   'Teams & Divisions',
   'Members',
   'Events & Roster',
@@ -269,6 +271,35 @@ export default function AdminPage() {
 
       await refreshData()
       notify('✓ Festival branding updated!')
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setBusy(false)
+    }
+
+  }
+
+  const saveLiveStream = async (e) => {
+    e.preventDefault()
+
+    const youtube_live_url = currentBrand?.youtube_live_url?.trim() || ''
+    if (youtube_live_url && !getYouTubeVideoId(youtube_live_url)) {
+      alert('Enter a valid YouTube video or live URL.')
+      return
+    }
+
+    setBusy(true)
+    try {
+      const { error } = await supabase.from('festival_settings').upsert({
+        id: 1,
+        youtube_live_url: youtube_live_url || null,
+        updated_at: new Date().toISOString(),
+      })
+
+      if (error) throw error
+
+      await refreshData()
+      notify(youtube_live_url ? '✓ YouTube stream link updated!' : '✓ YouTube stream link cleared.')
     } catch (err) {
       alert(err.message)
     } finally {
@@ -762,6 +793,33 @@ export default function AdminPage() {
             className="primary-button"
           >
             {busy ? 'Saving...' : 'Save Festival Settings'}
+          </button>
+        </form>
+      )}
+
+      {activeTab === 'Live Stream' && (
+        <form className="admin-panel-box live-admin-form" onSubmit={saveLiveStream}>
+          <div className="section-kicker">PUBLIC BROADCAST</div>
+          <h2>Manage YouTube Live Stream</h2>
+          <p>Set or update the YouTube video link shown on the public Watch Live page. Clear the field and save to remove the stream.</p>
+
+          <label htmlFor="youtube-live-url">YouTube live video URL</label>
+          <input
+            id="youtube-live-url"
+            type="url"
+            value={currentBrand?.youtube_live_url || ''}
+            placeholder="https://www.youtube.com/live/…"
+            onChange={(e) =>
+              setBrandForm({
+                ...(currentBrand || {}),
+                youtube_live_url: e.target.value,
+              })
+            }
+          />
+          <small>Use a YouTube video link such as youtube.com/live/…, youtube.com/watch?v=…, or youtu.be/…</small>
+
+          <button type="submit" disabled={busy} className="primary-button">
+            {busy ? 'Saving...' : 'Save Stream Link'}
           </button>
         </form>
       )}
