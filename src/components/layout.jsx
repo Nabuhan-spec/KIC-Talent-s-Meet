@@ -49,7 +49,7 @@ export default function Layout() {
           {settings?.logo_url ? (
             <img src={settings.logo_url} alt={festTitle} className="brand-logo-img" />
           ) : (
-            <span className="brand-mark">✦</span>
+            <img src="/fest-logo.jpeg" alt={festTitle} className="brand-logo-img" />
           )}
           <span>
             {festTitle.includes('FEST') ? (
@@ -118,7 +118,7 @@ export default function Layout() {
 
       <footer className="footer">
         <Link to="/" className="brand">
-          <span className="brand-mark">✦</span>
+          <img src="/fest-logo.jpeg" alt={festTitle} className="brand-logo-img" />
           <span>{festTitle}</span>
         </Link>
         <span>© {new Date().getFullYear()} • {settings?.venue || 'COLLEGE ARTS FESTIVAL'}</span>

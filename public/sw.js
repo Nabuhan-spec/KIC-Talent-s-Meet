@@ -1,9 +1,11 @@
 /* global clients */
 
-const CACHE_NAME = 'kic-festival-v3'
+const CACHE_NAME = 'kic-festival-v4'
 const APP_SHELL = [
   '/',
   '/favicon.svg',
+  '/favicon.png',
+  '/fest-logo.jpeg',
   '/icon-192.png',
   '/icon-512.png',
   '/icon-192-maskable.png',
@@ -84,8 +86,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title || 'Festival update', {
       body: payload.body || 'A new update has been published.',
-      icon: payload.icon || '/favicon.svg',
-      badge: '/favicon.svg',
+      icon: payload.icon || '/icon-192.png',
+      badge: '/icon-192.png',
       tag: payload.tag || 'kic-festival',
       data: { url: payload.url || '/' }
     })

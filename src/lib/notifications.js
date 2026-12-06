@@ -15,8 +15,8 @@ export async function showFestivalNotification(title, options = {}) {
   if (!document.hidden) return false
 
   const notificationOptions = {
-    icon: '/favicon.svg',
-    badge: '/favicon.svg',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
     tag: options.tag || 'kic-festival',
     renotify: true,
     ...options
