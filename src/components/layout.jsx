@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
 import { requestNotificationPermission } from '../lib/notifications'
@@ -10,12 +10,36 @@ export default function Layout() {
     if (!('Notification' in window)) return 'unsupported'
     return Notification.permission
   })
+  const [installPrompt, setInstallPrompt] = useState(null)
 
   const festTitle = settings?.festival_name || 'YOURFEST'
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+    const handleAppInstalled = () => setInstallPrompt(null)
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.addEventListener('appinstalled', handleAppInstalled)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+      window.removeEventListener('appinstalled', handleAppInstalled)
+    }
+  }, [])
 
   const enableNotifications = async () => {
     const permission = await requestNotificationPermission()
     setNotificationStatus(permission)
+  }
+
+  const installApp = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    await installPrompt.userChoice
+    setInstallPrompt(null)
   }
 
   return (
@@ -54,6 +78,17 @@ export default function Layout() {
         </div>
 
         <div className="nav-right-actions">
+          {installPrompt && (
+            <button
+              type="button"
+              className="pwa-install-button"
+              onClick={installApp}
+              aria-label="Install KIC Talent's Meet"
+            >
+              <span aria-hidden="true">↓</span>
+              <span className="pwa-install-label">Install</span>
+            </button>
+          )}
           {notificationStatus !== 'unsupported' && notificationStatus !== 'granted' && (
             <button
               type="button"

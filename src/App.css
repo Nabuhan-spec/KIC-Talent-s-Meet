@@ -205,6 +205,29 @@ img {
   gap: 12px;
 }
 
+.pwa-install-button {
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid #a77bff55;
+  border-radius: 10px;
+  background: #a77bff18;
+  color: #c7afff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.pwa-install-button:hover {
+  border-color: #a77bff;
+  background: #a77bff28;
+  transform: translateY(-2px);
+}
+
 .notification-toggle {
   height: 42px;
   display: inline-flex;
@@ -1978,6 +2001,17 @@ textarea:focus-visible {
   .navbar {
     height: 70px;
     padding: 0 5%;
+  }
+
+  .pwa-install-button,
+  .notification-toggle {
+    width: 42px;
+    padding: 0;
+  }
+
+  .pwa-install-label,
+  .notification-toggle-label {
+    display: none;
   }
 
   .notification-toggle {

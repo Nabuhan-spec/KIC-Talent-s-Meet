@@ -1,7 +1,17 @@
 /* global clients */
 
-const CACHE_NAME = 'kic-festival-v1'
-const APP_SHELL = ['/', '/favicon.svg', '/manifest.webmanifest']
+const CACHE_NAME = 'kic-festival-v3'
+const APP_SHELL = [
+  '/',
+  '/favicon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-192-maskable.png',
+  '/icon-512-maskable.png',
+  '/apple-touch-icon.png',
+  '/manifest.webmanifest',
+  '/offline.html'
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,6 +32,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('/offline.html'))
+    )
+    return
+  }
 
   event.respondWith(
     fetch(event.request)

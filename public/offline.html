@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#100d1c" />
+    <title>Offline - KIC Talent's Meet</title>
+    <style>
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #100d1c;
+        color: #f8f7ff;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      main {
+        max-width: 420px;
+        padding: 32px;
+        border: 1px solid #ffffff20;
+        border-radius: 20px;
+        background: #171226;
+      }
+      h1 { margin: 12px 0; }
+      p { color: #a8a1b7; line-height: 1.7; }
+      button {
+        margin-top: 12px;
+        padding: 12px 18px;
+        border: 0;
+        border-radius: 10px;
+        background: #ffb84d;
+        color: #171226;
+        font-weight: 800;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon-192.png" width="96" height="96" alt="" />
+      <h1>You are offline</h1>
+      <p>The festival page could not be reached. Reconnect and try again.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
