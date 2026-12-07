@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
+import ConstellationCanvas from '../components/ConstellationCanvas'
+import './HomePage.css'
 
 const categories = [
   { name: 'Senior', icon: '🎓', color: 'purple', count: 'Senior Division' },
@@ -18,74 +21,106 @@ const features = [
 
 export default function HomePage() {
   const { settings, teams, announcements, events } = useFest()
+  const heroRef = useRef(null)
+
+  useEffect(() => {
+    const hero = heroRef.current
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (!hero || motionPreference.matches) return undefined
+
+    const handlePointerMove = (event) => {
+      const bounds = hero.getBoundingClientRect()
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5
+
+      hero.querySelectorAll('[data-parallax]').forEach((element) => {
+        const depth = Number(element.dataset.parallax)
+        element.style.translate = `${x * depth * -22}px ${y * depth * -18}px`
+      })
+    }
+
+    const resetParallax = () => {
+      hero.querySelectorAll('[data-parallax]').forEach((element) => {
+        element.style.translate = ''
+      })
+    }
+
+    hero.addEventListener('pointermove', handlePointerMove, { passive: true })
+    hero.addEventListener('pointerleave', resetParallax)
+
+    return () => {
+      hero.removeEventListener('pointermove', handlePointerMove)
+      hero.removeEventListener('pointerleave', resetParallax)
+    }
+  }, [])
 
   const teamOne = teams[0]
   const teamTwo = teams[1]
 
   return (
     <>
-      <section className="hero" id="home">
-        <div className="hero-glow glow-one"></div>
-        <div className="hero-glow glow-two"></div>
+      <section className="iqdam-hero" id="home" ref={heroRef}>
+        <div className="iqdam-hero__atmosphere" aria-hidden="true" />
+        <ConstellationCanvas />
 
-        <div className="hero-content">
-          <div className="eyebrow">
-            <span className="live-dot"></span>
-            {settings?.event_dates || 'THE OFFICIAL FESTIVAL WEBSITE'}
+        <div className="iqdam-scene" aria-hidden="true">
+          <div className="iqdam-scene__horizon" />
+          <div className="iqdam-shape iqdam-shape--frame" data-parallax="1.2">
+            <span />
           </div>
-
-          <div className="hero-identity">
-            <span className="hero-brand-name">IQDAM</span>
-            <span className="hero-edition">2K26 · KIC TALENT'S MEET</span>
+          <div className="iqdam-shape iqdam-shape--orb" data-parallax="-0.8" />
+          <div className="iqdam-shape iqdam-shape--cube" data-parallax="0.6">
+            <i /><i /><i /><i /><i /><i />
           </div>
-
-          <h1>
-            PROGRESS
-            <br />
-            <span className="gradient-text">WITH PURPOSE.</span>
-          </h1>
-
-          <p className="hero-description">
-            {settings?.introduction ||
-              'A celebration of creativity, talent, culture and competition. One stage. Countless possibilities.'}
-          </p>
-
-          <div className="hero-meta-badges">
-            <span>📅 {settings?.event_dates || 'Dates TBA'}</span>
-            <span>📍 {settings?.venue || 'Main Campus'}</span>
-          </div>
-
-          <div className="hero-actions">
-            <Link to="/events" className="primary-button">Explore Events <span>↗</span></Link>
-            <Link to="/teams" className="secondary-button">Discover Teams</Link>
-          </div>
-
-          <div className="hero-note">
-            <span>✦</span> {settings?.tagline?.toUpperCase() || 'A NEW EXPERIENCE IS COMING'}
-          </div>
-        </div>
-
-        <div className="hero-art">
-          <div className="art-orbit orbit-one"></div>
-          <div className="art-orbit orbit-two"></div>
-          {settings?.banner_url ? (
-            <img src={settings.banner_url} alt="Festival Poster" className="hero-poster-img" />
-          ) : (
-            <div className="art-core">
-              <span className="core-star">✦</span>
-              <span className="core-text">CREATE<br />INSPIRE<br />CONQUER</span>
+          {settings?.banner_url && (
+            <div className="iqdam-poster" data-parallax="1.5">
+              <img src={settings.banner_url} alt="" />
             </div>
           )}
-          <span className="floating-symbol symbol-one">✳</span>
-          <span className="floating-symbol symbol-two">✦</span>
-          <span className="floating-symbol symbol-three">✺</span>
-          <div className="art-label">WHERE TALENT MEETS THE STAGE</div>
         </div>
 
-        <div className="hero-bottom">
-          <span>UNLEASH YOUR POTENTIAL</span>
-          <span>SCROLL TO EXPLORE ↓</span>
+        <div className="iqdam-hero__content">
+          <p className="iqdam-hero__eyebrow">
+            <span className="iqdam-hero__signal" aria-hidden="true" />
+            PRESENTING IQDAM 2026
+          </p>
+
+          <h1 className="iqdam-hero__title">
+            <span className="visually-hidden">IQDAM</span>
+            <span className="iqdam-hero__letters" aria-hidden="true">
+              {'IQDAM'.split('').map((letter, index) => (
+                <span className="iqdam-hero__letter" key={`${letter}-${index}`} style={{ '--letter-index': index }}>
+                  {letter}
+                </span>
+              ))}
+            </span>
+          </h1>
+
+          <p className="iqdam-hero__tagline">PROGRESS WITH PURPOSE</p>
+          <p className="iqdam-hero__description">
+            In a rapidly changing world, progress must be guided by purpose. Move forward with courage, grow with knowledge, and create meaningful impact.
+          </p>
+
+          <div className="iqdam-hero__details" aria-label="Festival details">
+            {settings?.event_dates && <span>{settings.event_dates}</span>}
+            {settings?.venue && <span>{settings.venue}</span>}
+          </div>
+
+          <div className="iqdam-hero__actions">
+            <Link to="/events" className="iqdam-hero__button iqdam-hero__button--primary">
+              Explore Events <span aria-hidden="true">↗</span>
+            </Link>
+            <Link to="/leaderboard" className="iqdam-hero__button iqdam-hero__button--secondary">
+              View Leaderboard
+            </Link>
+          </div>
         </div>
+
+        <a className="iqdam-hero__scroll" href="#features">
+          <span className="iqdam-hero__scroll-line" aria-hidden="true" />
+          <span>DISCOVER THE EXPERIENCE</span>
+          <span className="iqdam-hero__scroll-arrow" aria-hidden="true">↓</span>
+        </a>
       </section>
 
       {announcements.length > 0 && (
