@@ -61,6 +61,11 @@ export default function HomePage() {
     <>
       <section className="iqdam-hero" id="home" ref={heroRef}>
         <div className="iqdam-hero__atmosphere" aria-hidden="true" />
+        <div className="iqdam-hero__planes" aria-hidden="true">
+          <span className="iqdam-hero__plane iqdam-hero__plane--far" />
+          <span className="iqdam-hero__plane iqdam-hero__plane--mid" />
+          <span className="iqdam-hero__plane iqdam-hero__plane--near" />
+        </div>
         <ConstellationCanvas />
 
         <div className="iqdam-scene" aria-hidden="true">
