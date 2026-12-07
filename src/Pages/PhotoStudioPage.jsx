@@ -6,8 +6,10 @@ export default function PhotoStudioPage() {
   const canvasRef = useRef(null)
 
   const [userImage, setUserImage] = useState(null)
-  const [frameImage, setFrameImage] = useState(null)
+  const [loadedFrame, setLoadedFrame] = useState(null)
   const [selectedFrameId, setSelectedFrameId] = useState('builtin-gold')
+  const selectedFrame = frames.find((frame) => frame.id === selectedFrameId)
+  const frameImage = selectedFrame && loadedFrame?.id === selectedFrameId ? loadedFrame.image : null
 
   // Transform controls
   const [scale, setScale] = useState(1)
@@ -18,19 +20,14 @@ export default function PhotoStudioPage() {
 
   // Load selected admin PNG frame (if not using built-in frame)
   useEffect(() => {
-    if (selectedFrameId.startsWith('builtin-')) {
-      setFrameImage(null)
-      return
-    }
-    const chosen = frames.find((f) => f.id === selectedFrameId)
-    if (!chosen) return
+    if (!selectedFrame) return
 
     const img = new Image()
     img.crossOrigin = 'anonymous'
-    img.onload = () => setFrameImage(img)
-    img.onerror = () => setFrameImage(null)
-    img.src = chosen.frame_url
-  }, [selectedFrameId, frames])
+    img.onload = () => setLoadedFrame({ id: selectedFrameId, image: img })
+    img.onerror = () => setLoadedFrame(null)
+    img.src = selectedFrame.frame_url
+  }, [selectedFrameId, selectedFrame, frames])
 
   // Handle local student photo selection (runs 100% in browser memory)
   const handlePhotoUpload = (e) => {
@@ -164,6 +161,7 @@ export default function PhotoStudioPage() {
             width={1080}
             height={1080}
             className="studio-canvas"
+            aria-label="Photo composition preview. Drag to reposition your uploaded photo."
             onMouseDown={handlePointerDown}
             onMouseMove={handlePointerMove}
             onMouseUp={handlePointerUp}
@@ -178,17 +176,24 @@ export default function PhotoStudioPage() {
         {/* Controls Panel */}
         <div className="studio-controls">
           <div className="control-block">
-            <label className="control-label">1. Upload Your Photo</label>
-            <input type="file" accept="image/*" onChange={handlePhotoUpload} className="file-input" />
+            <label className="control-label" htmlFor="studio-photo-upload">1. Upload Your Photo</label>
+            <input
+              id="studio-photo-upload"
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoUpload}
+              className="file-input"
+            />
           </div>
 
           <div className="control-block">
-            <label className="control-label">2. Select Festival Frame</label>
+            <h2 className="control-label">2. Select Festival Frame</h2>
             <div className="frame-selector-grid">
               <button
                 type="button"
                 className={`frame-option ${selectedFrameId === 'builtin-gold' ? 'active' : ''}`}
                 onClick={() => setSelectedFrameId('builtin-gold')}
+                aria-pressed={selectedFrameId === 'builtin-gold'}
               >
                 ✦ Gold Fest Frame
               </button>
@@ -196,6 +201,7 @@ export default function PhotoStudioPage() {
                 type="button"
                 className={`frame-option ${selectedFrameId === 'builtin-pink' ? 'active' : ''}`}
                 onClick={() => setSelectedFrameId('builtin-pink')}
+                aria-pressed={selectedFrameId === 'builtin-pink'}
               >
                 ✦ Neon Fest Frame
               </button>
@@ -205,8 +211,9 @@ export default function PhotoStudioPage() {
                   key={frame.id}
                   className={`frame-option ${selectedFrameId === frame.id ? 'active' : ''}`}
                   onClick={() => setSelectedFrameId(frame.id)}
+                  aria-pressed={selectedFrameId === frame.id}
                 >
-                  <img src={frame.frame_url} alt={frame.title} className="frame-thumb" />
+                  <img src={frame.frame_url} alt="" className="frame-thumb" />
                   <span>{frame.title}</span>
                 </button>
               ))}
@@ -214,10 +221,11 @@ export default function PhotoStudioPage() {
           </div>
 
           <div className="control-block">
-            <label className="control-label">3. Zoom & Position</label>
+            <h2 className="control-label">3. Zoom & Position</h2>
             <div className="slider-row">
-              <span>Zoom</span>
+              <label htmlFor="studio-zoom">Zoom</label>
               <input
+                id="studio-zoom"
                 type="range"
                 min="0.4"
                 max="2.5"
@@ -225,10 +233,12 @@ export default function PhotoStudioPage() {
                 value={scale}
                 onChange={(e) => setScale(parseFloat(e.target.value))}
               />
+              <output htmlFor="studio-zoom">{scale.toFixed(2)}×</output>
             </div>
             <div className="slider-row">
-              <span>Horizontal</span>
+              <label htmlFor="studio-horizontal">Horizontal</label>
               <input
+                id="studio-horizontal"
                 type="range"
                 min="-400"
                 max="400"
@@ -236,10 +246,12 @@ export default function PhotoStudioPage() {
                 value={offsetX}
                 onChange={(e) => setOffsetX(parseInt(e.target.value, 10))}
               />
+              <output htmlFor="studio-horizontal">{offsetX}px</output>
             </div>
             <div className="slider-row">
-              <span>Vertical</span>
+              <label htmlFor="studio-vertical">Vertical</label>
               <input
+                id="studio-vertical"
                 type="range"
                 min="-400"
                 max="400"
@@ -247,11 +259,11 @@ export default function PhotoStudioPage() {
                 value={offsetY}
                 onChange={(e) => setOffsetY(parseInt(e.target.value, 10))}
               />
+              <output htmlFor="studio-vertical">{offsetY}px</output>
             </div>
             <button
               type="button"
-              className="secondary-button"
-              style={{ width: '100%', marginTop: '8px' }}
+              className="secondary-button studio-reset-button"
               onClick={() => { setScale(1); setOffsetX(0); setOffsetY(0) }}
             >
               Reset Position
@@ -260,8 +272,7 @@ export default function PhotoStudioPage() {
 
           <button
             type="button"
-            className="primary-button"
-            style={{ width: '100%', fontSize: '14px', padding: '18px' }}
+            className="primary-button studio-download-button"
             onClick={handleDownload}
           >
             ⬇ Download Final Image (PNG)

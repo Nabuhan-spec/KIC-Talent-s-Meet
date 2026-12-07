@@ -25,6 +25,7 @@ export function FestProvider({ children }) {
   const [photoFrames, setPhotoFrames] = useState([])
 
   const [loading, setLoading] = useState(true)
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false)
   const [error, setError] = useState(null)
 
   const [session, setSession] = useState(null)
@@ -211,6 +212,7 @@ export function FestProvider({ children }) {
       setError(err.message || 'Unable to load festival data')
     } finally {
       setLoading(false)
+      setInitialLoadComplete(true)
     }
   }, [])
 
@@ -291,6 +293,7 @@ export function FestProvider({ children }) {
         frames: photoFrames,
 
         loading,
+        initialLoadComplete,
         error,
         refreshData,
         uploadMedia
