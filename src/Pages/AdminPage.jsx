@@ -9,6 +9,7 @@ const TABS = [
   'Live Stream',
   'Teams & Divisions',
   'Members',
+  'Chest Number Management',
   'Events & Roster',
   'Results',
   'Officials & News',
@@ -63,6 +64,7 @@ export default function AdminPage() {
     class_name: '',
     team_id: '',
     division_id: '',
+    chest_number: '',
     bio: '',
   })
 
@@ -104,6 +106,13 @@ export default function AdminPage() {
   })
 
   const [frameTitle, setFrameTitle] = useState('')
+  const [chestSearch, setChestSearch] = useState('')
+  const [chestTeamFilter, setChestTeamFilter] = useState('')
+  const [chestDivisionFilter, setChestDivisionFilter] = useState('')
+  const [chestStatusFilter, setChestStatusFilter] = useState('all')
+  const [chestNumberDrafts, setChestNumberDrafts] = useState({})
+  const [chestSavingId, setChestSavingId] = useState(null)
+  const [generatingChestNumbers, setGeneratingChestNumbers] = useState(false)
 
   const resultParticipants = members.filter((member) =>
     participants.some(
@@ -113,9 +122,144 @@ export default function AdminPage() {
     )
   )
 
+  const normalizedChestSearch = chestSearch.trim().toLowerCase()
+  const filteredChestMembers = members.filter((member) => {
+    const chestNumber = member.chest_number || ''
+    const assigned = Boolean(chestNumber.trim())
+    const teamName =
+      teams.find((team) => String(team.id) === String(member.team_id))?.name || ''
+    const divisionName =
+      divisions.find(
+        (division) => String(division.id) === String(member.division_id)
+      )?.name || ''
+    const searchFields = [
+      member.name,
+      member.class_name,
+      teamName,
+      divisionName,
+      chestNumber,
+    ]
+
+    return (
+      (!normalizedChestSearch ||
+        searchFields.some((value) =>
+          (value || '').toLowerCase().includes(normalizedChestSearch)
+        )) &&
+      (!chestTeamFilter || String(member.team_id) === chestTeamFilter) &&
+      (!chestDivisionFilter ||
+        String(member.division_id) === chestDivisionFilter) &&
+      (chestStatusFilter === 'all' ||
+        (chestStatusFilter === 'assigned' ? assigned : !assigned))
+    )
+  })
+
+  const assignedChestNumberCount = members.filter((member) =>
+    Boolean(member.chest_number?.trim())
+  ).length
+
   const notify = (text) => {
     setMsg(text)
     setTimeout(() => setMsg(''), 4000)
+  }
+
+  const saveChestNumber = async (member) => {
+    const chestNumber = (
+      chestNumberDrafts[member.id] ?? member.chest_number ?? ''
+    ).trim()
+    setChestSavingId(member.id)
+
+    try {
+      const { data, error } = await supabase
+        .from('members')
+        .update({ chest_number: chestNumber || null })
+        .eq('id', member.id)
+        .select('id')
+        .maybeSingle()
+
+      if (error) {
+        if (error.code === '23505') {
+          throw new Error('That chest number is already assigned to another student.')
+        }
+        throw error
+      }
+
+      if (!data) {
+        throw new Error('Student was not updated. Check your admin access and try again.')
+      }
+
+      await refreshData()
+      setChestNumberDrafts((current) => ({
+        ...current,
+        [member.id]: chestNumber,
+      }))
+      notify(
+        chestNumber
+          ? `✓ Chest number saved for ${member.name}.`
+          : `✓ Chest number cleared for ${member.name}.`
+      )
+    } catch (err) {
+      alert(err.message || 'Unable to save chest number.')
+    } finally {
+      setChestSavingId(null)
+    }
+  }
+
+  const generateMissingChestNumbers = async () => {
+    if (!window.confirm('Generate unique chest numbers for all unassigned students?')) {
+      return
+    }
+
+    setGeneratingChestNumbers(true)
+    try {
+      const { data, error } = await supabase.rpc(
+        'assign_missing_chest_numbers'
+      )
+
+      if (error) throw error
+
+      await refreshData()
+      setChestNumberDrafts({})
+      notify(`✓ Generated chest numbers for ${data} students.`)
+    } catch (err) {
+      alert(err.message || 'Unable to generate chest numbers.')
+    } finally {
+      setGeneratingChestNumbers(false)
+    }
+  }
+
+  const exportChestNumbers = () => {
+    const rows = [
+      ['Chest Number', 'Student', 'Class', 'Team', 'Division'],
+      ...filteredChestMembers.map((member) => [
+        member.chest_number || '',
+        member.name || '',
+        member.class_name || '',
+        teams.find((team) => String(team.id) === String(member.team_id))?.name ||
+          '',
+        divisions.find(
+          (division) => String(division.id) === String(member.division_id)
+        )?.name || '',
+      ]),
+    ]
+    const csv = rows
+      .map((row) =>
+        row
+          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+          .join(',')
+      )
+      .join('\r\n')
+    const url = URL.createObjectURL(
+      new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' })
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `iqdam-chest-numbers-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 
   // LOGIN
@@ -392,6 +536,7 @@ export default function AdminPage() {
         ...memberForm,
         team_id: memberForm.team_id || null,
         division_id: memberForm.division_id || null,
+        chest_number: memberForm.chest_number.trim() || null,
         photo_url,
       }
 
@@ -404,6 +549,7 @@ export default function AdminPage() {
         class_name: '',
         team_id: '',
         division_id: '',
+        chest_number: '',
         bio: '',
       })
 
@@ -412,7 +558,11 @@ export default function AdminPage() {
       await refreshData()
       notify('✓ Student member added!')
     } catch (err) {
-      alert(err.message)
+      alert(
+        err.code === '23505'
+          ? 'That chest number is already assigned to another student.'
+          : err.message
+      )
     } finally {
       setBusy(false)
     }
@@ -966,6 +1116,18 @@ export default function AdminPage() {
               }
             />
 
+            <input
+              type="text"
+              placeholder="Chest Number (optional)"
+              value={memberForm.chest_number}
+              onChange={(e) =>
+                setMemberForm({
+                  ...memberForm,
+                  chest_number: e.target.value,
+                })
+              }
+            />
+
             <select
               value={memberForm.team_id}
               onChange={(e) =>
@@ -1023,7 +1185,10 @@ export default function AdminPage() {
               <div className="admin-list-item" key={m.id}>
                 <span>
                   <strong>{m.name}</strong> ({m.class_name || 'Student'}) —{' '}
-                  {teams.find((t) => t.id === m.team_id)?.name || 'No Team'}
+                  {teams.find((t) => t.id === m.team_id)?.name || 'No Team'}{' '}
+                  <span className="chest-number-badge">
+                    {m.chest_number || 'No chest number'}
+                  </span>
                 </span>
 
                 <button
@@ -1036,6 +1201,184 @@ export default function AdminPage() {
             ))}
           </div>
         </div>
+      )}
+      {activeTab === 'Chest Number Management' && (
+        <section className="admin-panel-box chest-print-area">
+          <div className="chest-management-heading">
+            <div>
+              <span className="section-kicker">STUDENT IDENTIFICATION</span>
+              <h2>Chest Number Management</h2>
+              <p>
+                Assign a unique chest number to each student. Automatically
+                generated numbers use the IQD-000001 format.
+              </p>
+            </div>
+            <div className="chest-management-actions chest-screen-only">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={generateMissingChestNumbers}
+                disabled={
+                  generatingChestNumbers ||
+                  assignedChestNumberCount === members.length
+                }
+              >
+                {generatingChestNumbers
+                  ? 'Generating...'
+                  : 'Generate Missing Numbers'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={exportChestNumbers}
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => window.print()}
+              >
+                Print / Save PDF
+              </button>
+            </div>
+          </div>
+
+          <div className="chest-summary-grid">
+            <div className="chest-summary-card">
+              <span>Total students</span>
+              <strong>{members.length}</strong>
+            </div>
+            <div className="chest-summary-card">
+              <span>Assigned</span>
+              <strong>{assignedChestNumberCount}</strong>
+            </div>
+            <div className="chest-summary-card">
+              <span>Unassigned</span>
+              <strong>{members.length - assignedChestNumberCount}</strong>
+            </div>
+          </div>
+
+          <div className="chest-filters chest-screen-only">
+            <input
+              type="search"
+              value={chestSearch}
+              onChange={(e) => setChestSearch(e.target.value)}
+              placeholder="Search name, class, team, division or chest number"
+              aria-label="Search students by name, class, team, division, or chest number"
+            />
+            <select
+              value={chestTeamFilter}
+              onChange={(e) => setChestTeamFilter(e.target.value)}
+              aria-label="Filter by team"
+            >
+              <option value="">All teams</option>
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={chestDivisionFilter}
+              onChange={(e) => setChestDivisionFilter(e.target.value)}
+              aria-label="Filter by division"
+            >
+              <option value="">All divisions</option>
+              {divisions.map((division) => (
+                <option key={division.id} value={division.id}>
+                  {division.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={chestStatusFilter}
+              onChange={(e) => setChestStatusFilter(e.target.value)}
+              aria-label="Filter by chest number assignment"
+            >
+              <option value="all">All students</option>
+              <option value="assigned">Assigned</option>
+              <option value="unassigned">Unassigned</option>
+            </select>
+          </div>
+
+          <div className="chest-table-wrap">
+            <table className="chest-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Class</th>
+                  <th>Team</th>
+                  <th>Division</th>
+                  <th>Chest Number</th>
+                  <th className="chest-screen-only">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredChestMembers.map((member) => {
+                  const chestNumber =
+                    chestNumberDrafts[member.id] ??
+                    member.chest_number ??
+                    ''
+                  const teamName =
+                    teams.find(
+                      (team) => String(team.id) === String(member.team_id)
+                    )?.name || 'Unassigned'
+                  const divisionName =
+                    divisions.find(
+                      (division) =>
+                        String(division.id) === String(member.division_id)
+                    )?.name || 'Unassigned'
+
+                  return (
+                    <tr key={member.id}>
+                      <td>
+                        <strong>{member.name}</strong>
+                      </td>
+                      <td>{member.class_name || '—'}</td>
+                      <td>{teamName}</td>
+                      <td>{divisionName}</td>
+                      <td className="chest-number-cell">
+                        <input
+                          className="chest-cell-editor chest-screen-only"
+                          type="text"
+                          value={chestNumber}
+                          onChange={(e) =>
+                            setChestNumberDrafts((current) => ({
+                              ...current,
+                              [member.id]: e.target.value,
+                            }))
+                          }
+                          aria-label={`Chest number for ${member.name}`}
+                        />
+                        <span className="chest-print-value">
+                          {member.chest_number || 'Unassigned'}
+                        </span>
+                      </td>
+                      <td className="chest-screen-only">
+                        <button
+                          type="button"
+                          className="chest-save-button"
+                          onClick={() => saveChestNumber(member)}
+                          disabled={chestSavingId === member.id}
+                        >
+                          {chestSavingId === member.id ? 'Saving...' : 'Save'}
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {filteredChestMembers.length === 0 && (
+                  <tr>
+                    <td colSpan="6" className="chest-empty-row">
+                      No students match these filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
             {/* 4. EVENTS & ROSTER */}
       {activeTab === 'Events & Roster' && (

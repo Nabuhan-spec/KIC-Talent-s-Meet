@@ -37,7 +37,8 @@ export default function TeamsPage() {
       const matchesSearch =
         !query ||
         (member.name || '').toLowerCase().includes(query) ||
-        (member.class_name || '').toLowerCase().includes(query)
+        (member.class_name || '').toLowerCase().includes(query) ||
+        (member.chest_number || '').toLowerCase().includes(query)
 
       return matchesTeam && matchesDivision && matchesSearch
     })
@@ -229,7 +230,7 @@ export default function TeamsPage() {
             <input
               type="search"
               className="tp-search"
-              placeholder="Search by student name or class..."
+              placeholder="Search by name, class or chest number..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
             />
@@ -374,6 +375,12 @@ export default function TeamsPage() {
                       <span className="tp-member-team">
                         {getTeamName(member.team_id)}
                       </span>
+                      {member.chest_number && (
+                        <span className="tp-chest-number">
+                          <span>CHEST NO.</span>
+                          <strong>{member.chest_number}</strong>
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -455,6 +462,12 @@ export default function TeamsPage() {
                 <span className="tp-member-team">
                   {getTeamName(selectedMember.team_id)}
                 </span>
+                {selectedMember.chest_number && (
+                  <span className="tp-chest-number tp-profile-chest-number">
+                    <span>CHEST NO.</span>
+                    <strong>{selectedMember.chest_number}</strong>
+                  </span>
+                )}
               </div>
             </div>
 
@@ -504,6 +517,13 @@ export default function TeamsPage() {
                     <div className="tp-info-item">
                       <span>Class</span>
                       <strong>{selectedMember.class_name || 'Not provided'}</strong>
+                    </div>
+
+                    <div className="tp-info-item tp-chest-info-item">
+                      <span>Chest number</span>
+                      <strong>
+                        {selectedMember.chest_number || 'Not assigned'}
+                      </strong>
                     </div>
 
                     <div className="tp-info-item">
