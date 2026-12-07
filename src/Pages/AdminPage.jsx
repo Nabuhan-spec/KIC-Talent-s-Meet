@@ -105,6 +105,14 @@ export default function AdminPage() {
 
   const [frameTitle, setFrameTitle] = useState('')
 
+  const resultParticipants = members.filter((member) =>
+    participants.some(
+      (participant) =>
+        String(participant.event_id) === String(resultForm.event_id) &&
+        String(participant.member_id) === String(member.id)
+    )
+  )
+
   const notify = (text) => {
     setMsg(text)
     setTimeout(() => setMsg(''), 4000)
@@ -1278,6 +1286,8 @@ export default function AdminPage() {
                 setResultForm({
                   ...resultForm,
                   event_id: e.target.value,
+                  member_id: '',
+                  team_id: '',
                 })
               }
               required
@@ -1300,9 +1310,13 @@ export default function AdminPage() {
               }
             >
               <option value="">
-                -- Winning Student (Optional for Team Event) --
+                {resultForm.event_id
+                  ? resultParticipants.length
+                    ? '-- Winning Student (Optional for Team Event) --'
+                    : '-- No participants registered for this event --'
+                  : '-- Select an event first --'}
               </option>
-              {members.map((m) => (
+              {resultParticipants.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
