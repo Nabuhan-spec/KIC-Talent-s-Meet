@@ -11,6 +11,7 @@ import PhotoStudioPage from "./Pages/PhotoStudioPage";
 import AdminPage from "./Pages/AdminPage";
 import LivePage from "./Pages/LivePage";
 import LaunchPage from "./Pages/LaunchPage";
+import TeamDashboard from "./Pages/TeamDashboard";
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
             <Route path="/officials" element={<OfficialsPage />} />
             <Route path="/studio" element={<PhotoStudioPage />} />
             <Route path="/live" element={<LivePage />} />
+            <Route path="/team-login" element={<TeamDashboard />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

@@ -27,7 +27,31 @@ in the Supabase SQL Editor. It adds the nullable `members.chest_number` field,
 a case-insensitive unique index, and the admin-only RPC used for race-safe
 automatic assignment. Existing member rows are preserved.
 
-Administrators can assign or edit numbers in **Chest Number Management**.
+Administrators can assign or edit numbers in **Admin → Members → Chest Number Options**.
 Automatic numbers use the `IQD-000001` format; the directory supports searching
 by chest number, and the admin list can be downloaded as CSV or printed / saved
 as PDF.
+
+## Team leadership and submissions
+
+Apply [`supabase/team-management.sql`](./supabase/team-management.sql) in the
+Supabase SQL Editor before using team logins. The migration adds leadership
+fields, individual team-role mappings, per-team registration controls, activity
+history, participant-to-team links, and row-level security for team operations.
+It preserves existing participant rows and derives their team from the linked
+member.
+
+Deploy the administrator-only account management function from this project
+root with the Supabase CLI:
+
+```sh
+supabase functions deploy manage-team-accounts
+```
+
+The function uses Supabase's `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and
+`SUPABASE_SERVICE_ROLE_KEY` runtime secrets; the service-role key must remain
+in the Edge Function environment and must never be added to the browser app.
+After deployment, administrators can assign team leaders and create an
+individual account for each designation in **Admin → Team Leadership & Access**.
+Team members sign in from **Team Login**. Registration locks and submission
+reviews are in **Admin → Team Submission Control**.

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useFest } from '../context/festcontext'
 import { getEventState } from '../lib/eventStatus'
@@ -8,8 +8,9 @@ const TABS = [
   'Branding',
   'Live Stream',
   'Teams & Divisions',
+  'Team Leadership & Access',
+  'Team Submission Control',
   'Members',
-  'Chest Number Management',
   'Events & Roster',
   'Results',
   'Officials & News',
@@ -113,6 +114,91 @@ export default function AdminPage() {
   const [chestNumberDrafts, setChestNumberDrafts] = useState({})
   const [chestSavingId, setChestSavingId] = useState(null)
   const [generatingChestNumbers, setGeneratingChestNumbers] = useState(false)
+  const [teamAccountForm, setTeamAccountForm] = useState({
+    team_id: '',
+    designation: 'Leader',
+    email: '',
+    password: '',
+  })
+  const [adminTeamAccounts, setAdminTeamAccounts] = useState([])
+  const [teamControls, setTeamControls] = useState([])
+  const [teamActivity, setTeamActivity] = useState([])
+  const [teamAdminLoading, setTeamAdminLoading] = useState(false)
+  const [teamAdminError, setTeamAdminError] = useState('')
+  const [teamAdminMessage, setTeamAdminMessage] = useState('')
+  const [leadershipDrafts, setLeadershipDrafts] = useState({})
+  const [replacementPassword, setReplacementPassword] = useState('')
+  const [selectedControlTeam, setSelectedControlTeam] = useState('')
+  const [selectedActivityTeam, setSelectedActivityTeam] = useState('')
+
+  useEffect(() => {
+    if (!isAdmin || !['Team Leadership & Access', 'Team Submission Control'].includes(activeTab)) {
+      return
+    }
+
+    let active = true
+
+    Promise.all([
+      supabase
+        .from('team_accounts')
+        .select('user_id, team_id, designation, email, is_active, created_at')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('team_submission_controls')
+        .select('*')
+        .order('team_id'),
+      supabase
+        .from('team_activity_log')
+        .select('id, team_id, actor_email, action, entity_type, entity_id, old_values, new_values, created_at')
+        .order('created_at', { ascending: false })
+        .limit(250),
+    ])
+      .then(([accountsResult, controlsResult, activityResult]) => {
+        const failed = [accountsResult, controlsResult, activityResult]
+          .find((result) => result.error)
+        if (failed) throw failed.error
+        if (!active) return
+        setAdminTeamAccounts(accountsResult.data || [])
+        setTeamControls(controlsResult.data || [])
+        setTeamActivity(activityResult.data || [])
+      })
+      .catch((error) => {
+        if (active) setTeamAdminError(error.message || 'Unable to load team administration data.')
+      })
+      .finally(() => {
+        if (active) setTeamAdminLoading(false)
+      })
+
+    return () => { active = false }
+  }, [activeTab, isAdmin])
+
+  const submissionTeam =
+    teams.find((team) => String(team.id) === String(selectedControlTeam)) ||
+    teams[0]
+  const reviewParticipants = submissionTeam
+    ? participants.filter(
+        (participant) =>
+          String(participant.team_id) === String(submissionTeam.id)
+      )
+    : []
+  const reviewDuplicates = reviewParticipants.filter((participant, index) =>
+    reviewParticipants.some(
+      (other, otherIndex) =>
+        otherIndex < index &&
+        String(other.event_id) === String(participant.event_id) &&
+        String(other.member_id) === String(participant.member_id)
+    )
+  )
+  const reviewMissingEvents = events.filter(
+    (event) =>
+      !reviewParticipants.some(
+        (participant) => String(participant.event_id) === String(event.id)
+      )
+  )
+  const submissionControl = teamControls.find(
+    (control) =>
+      String(control.team_id) === String(submissionTeam?.id)
+  )
 
   const resultParticipants = members.filter((member) =>
     participants.some(
@@ -488,6 +574,158 @@ export default function AdminPage() {
     }
   }
 
+  const saveTeamLeadership = async (event, team) => {
+    event.preventDefault()
+    const values = leadershipDrafts[team.id] || team
+    setBusy(true)
+    setTeamAdminError('')
+    try {
+      const { error } = await supabase
+        .from('teams')
+        .update({
+          leader_name: values.leader_name?.trim() || null,
+          vice_leader_name: values.vice_leader_name?.trim() || null,
+          team_icon_name: values.team_icon_name?.trim() || null,
+        })
+        .eq('id', team.id)
+      if (error) throw error
+      await refreshData()
+      setTeamAdminMessage(`Leadership updated for ${team.name}.`)
+    } catch (error) {
+      setTeamAdminError(error.message || 'Unable to update team leadership.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const createTeamAccount = async (event) => {
+    event.preventDefault()
+    setBusy(true)
+    setTeamAdminError('')
+    setTeamAdminMessage('')
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        'manage-team-accounts',
+        { body: { action: 'create', ...teamAccountForm } }
+      )
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setTeamAccountForm({
+        team_id: '',
+        designation: 'Leader',
+        email: '',
+        password: '',
+      })
+      const { data: accounts, error: accountError } = await supabase
+        .from('team_accounts')
+        .select('user_id, team_id, designation, email, is_active, created_at')
+        .order('created_at', { ascending: false })
+      if (accountError) throw accountError
+      setAdminTeamAccounts(accounts || [])
+      setTeamAdminMessage('Individual team account created.')
+    } catch (error) {
+      setTeamAdminError(error.message || 'Unable to create team account.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const manageTeamAccount = async (action, account) => {
+    if (action === 'deactivate' && !window.confirm(`Deactivate ${account.email}?`)) return
+    if (action === 'reset' && replacementPassword.length < 12) {
+      setTeamAdminError('Enter a replacement password with at least 12 characters.')
+      return
+    }
+
+    setBusy(true)
+    setTeamAdminError('')
+    setTeamAdminMessage('')
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        'manage-team-accounts',
+        {
+          body: {
+            action,
+            userId: account.user_id,
+            password: action === 'reset' ? replacementPassword : undefined,
+          },
+        }
+      )
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setAdminTeamAccounts((current) =>
+        current.map((entry) =>
+          entry.user_id === account.user_id
+            ? { ...entry, is_active: action === 'activate' }
+            : entry
+        )
+      )
+      if (action === 'reset') setReplacementPassword('')
+      setTeamAdminMessage(
+        action === 'reset'
+          ? `Password reset for ${account.email}.`
+          : `Account ${action === 'activate' ? 'activated' : 'deactivated'}.`
+      )
+    } catch (error) {
+      setTeamAdminError(error.message || `Unable to ${action} team account.`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const setTeamSubmissionState = async (team, kind, state) => {
+    const field = kind === 'members'
+      ? 'member_registration_state'
+      : 'event_registration_state'
+    const teamRegistrations = participants.filter(
+      (participant) => String(participant.team_id) === String(team.id)
+    )
+    const distinctRegistrations = new Set(
+      teamRegistrations.map((participant) =>
+        `${participant.event_id}:${participant.member_id}`
+      )
+    )
+    const duplicateCount = teamRegistrations.length - distinctRegistrations.size
+    const unfilledEvents = events.filter(
+      (event) => !teamRegistrations.some(
+        (participant) => String(participant.event_id) === String(event.id)
+      )
+    )
+    const lastChange = teamActivity.find(
+      (entry) => String(entry.team_id) === String(team.id)
+    )?.created_at
+
+    if (state === 'LOCKED') {
+      const detail = kind === 'events'
+        ? `Review: ${teamRegistrations.length} participants, ${duplicateCount} duplicate warnings, ${unfilledEvents.length} events with no registrations. Last change: ${lastChange ? new Date(lastChange).toLocaleString() : 'Not available'}.`
+        : `Review: ${members.filter((member) => String(member.team_id) === String(team.id)).length} team members.`
+      if (!window.confirm(`Lock ${kind === 'events' ? 'event participation' : 'member registration'} for ${team.name}?\n\n${detail}\n\nContinue only after reviewing the submission summary.`)) return
+    }
+
+    setBusy(true)
+    setTeamAdminError('')
+    setTeamAdminMessage('')
+    try {
+      const { data, error } = await supabase
+        .from('team_submission_controls')
+        .update({ [field]: state, updated_at: new Date().toISOString(), updated_by: session.user.id })
+        .eq('team_id', team.id)
+        .select('*')
+        .maybeSingle()
+      if (error) throw error
+      if (!data) throw new Error('Submission settings were not updated.')
+      setTeamControls((current) => [
+        ...current.filter((control) => String(control.team_id) !== String(team.id)),
+        data,
+      ])
+      setTeamAdminMessage(`${team.name}: ${kind} registration is ${state}.`)
+    } catch (error) {
+      setTeamAdminError(error.message || 'Unable to update submission control.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   // DELETE ITEM
   const deleteRow = async (table, id) => {
     if (!window.confirm('Are you sure you want to delete this item?')) return
@@ -850,7 +1088,14 @@ export default function AdminPage() {
           <button
             key={tab}
             className={`filter-pill ${activeTab === tab ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab)}
+            onClick={() => {
+              if (['Team Leadership & Access', 'Team Submission Control'].includes(tab)) {
+                setTeamAdminLoading(true)
+                setTeamAdminError('')
+                setTeamAdminMessage('')
+              }
+              setActiveTab(tab)
+            }}
           >
             {tab}
           </button>
@@ -1085,6 +1330,308 @@ export default function AdminPage() {
         </div>
       )}
 
+      {activeTab === 'Team Leadership & Access' && (
+        <div className="admin-split team-admin-layout">
+          <section className="admin-panel-box">
+            <h2>Team Leadership</h2>
+            <p className="team-admin-description">
+              Assign the public-facing Leader, Vice Leader, and Team Icon names for each team.
+            </p>
+            {teams.map((team) => {
+              const values = leadershipDrafts[team.id] || {
+                leader_name: team.leader_name || '',
+                vice_leader_name: team.vice_leader_name || '',
+                team_icon_name: team.team_icon_name || '',
+              }
+              return (
+                <form
+                  className="team-leadership-editor"
+                  key={team.id}
+                  onSubmit={(event) => saveTeamLeadership(event, team)}
+                >
+                  <h3>{team.name}</h3>
+                  {[
+                    ['leader_name', 'Leader'],
+                    ['vice_leader_name', 'Vice Leader'],
+                    ['team_icon_name', 'Team Icon'],
+                  ].map(([field, label]) => (
+                    <label key={field}>
+                      {label}
+                      <input
+                        type="text"
+                        value={values[field]}
+                        onChange={(event) =>
+                          setLeadershipDrafts((current) => ({
+                            ...current,
+                            [team.id]: {
+                              ...values,
+                              [field]: event.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </label>
+                  ))}
+                  <button type="submit" className="primary-button" disabled={busy}>
+                    Save Leadership
+                  </button>
+                </form>
+              )
+            })}
+          </section>
+
+          <section className="admin-panel-box">
+            <h2>Individual Team Accounts</h2>
+            <p className="team-admin-description">
+              Create a unique sign-in for each designation. Never reuse credentials between team members.
+            </p>
+            <form className="team-account-form" onSubmit={createTeamAccount}>
+              <select
+                value={teamAccountForm.team_id}
+                onChange={(event) =>
+                  setTeamAccountForm({ ...teamAccountForm, team_id: event.target.value })
+                }
+                required
+              >
+                <option value="">Select team</option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>{team.name}</option>
+                ))}
+              </select>
+              <select
+                value={teamAccountForm.designation}
+                onChange={(event) =>
+                  setTeamAccountForm({ ...teamAccountForm, designation: event.target.value })
+                }
+              >
+                <option>Leader</option>
+                <option>Vice Leader</option>
+                <option>Team Icon</option>
+              </select>
+              <input
+                type="email"
+                placeholder="Individual email address"
+                value={teamAccountForm.email}
+                onChange={(event) =>
+                  setTeamAccountForm({ ...teamAccountForm, email: event.target.value })
+                }
+                required
+              />
+              <input
+                type="password"
+                placeholder="Temporary password (min. 12 characters)"
+                value={teamAccountForm.password}
+                onChange={(event) =>
+                  setTeamAccountForm({ ...teamAccountForm, password: event.target.value })
+                }
+                minLength={12}
+                required
+              />
+              <button type="submit" className="primary-button" disabled={busy}>
+                {busy ? 'Creating…' : 'Create Team Account'}
+              </button>
+            </form>
+            <div className="team-account-reset">
+              <label>
+                Replacement password for reset (min. 12 characters)
+                <input
+                  type="password"
+                  value={replacementPassword}
+                  onChange={(event) => setReplacementPassword(event.target.value)}
+                  minLength={12}
+                />
+              </label>
+            </div>
+            {teamAdminError && <p className="team-error" role="alert">{teamAdminError}</p>}
+            {teamAdminMessage && <p className="team-success" role="status">{teamAdminMessage}</p>}
+            {teamAdminLoading ? (
+              <p>Loading accounts…</p>
+            ) : adminTeamAccounts.length === 0 ? (
+              <p className="team-admin-description">No team accounts created.</p>
+            ) : (
+              <div className="admin-list">
+                {adminTeamAccounts.map((account) => (
+                  <div className="admin-list-item team-account-row" key={account.user_id}>
+                    <span>
+                      <strong>{account.email}</strong>
+                      <small>
+                        {teams.find((team) => String(team.id) === String(account.team_id))?.name || 'Unknown team'}
+                        {' · '}{account.designation}{' · '}
+                        {account.is_active ? 'Active' : 'Inactive'}
+                      </small>
+                    </span>
+                    <div className="team-account-actions">
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => manageTeamAccount('reset', account)}
+                        disabled={busy || replacementPassword.length < 12}
+                      >
+                        Reset password
+                      </button>
+                      <button
+                        type="button"
+                        className={account.is_active ? 'delete-btn' : 'secondary-button'}
+                        onClick={() => manageTeamAccount(account.is_active ? 'deactivate' : 'activate', account)}
+                        disabled={busy}
+                      >
+                        {account.is_active ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {activeTab === 'Team Submission Control' && (
+        <div className="admin-split team-admin-layout">
+          <section className="admin-panel-box team-submission-panel">
+            <h2>Team Submission Control</h2>
+            <p className="team-admin-description">
+              Review the selected team's registration summary before locking. Locking applies to that team only.
+            </p>
+            {teamAdminError && <p className="team-error" role="alert">{teamAdminError}</p>}
+            {teamAdminMessage && <p className="team-success" role="status">{teamAdminMessage}</p>}
+            {teamAdminLoading ? (
+              <p>Loading submission status…</p>
+            ) : !submissionTeam ? (
+              <p>No teams have been created.</p>
+            ) : (
+              <>
+                <label className="team-control-selector">
+                  Team
+                  <select
+                    value={submissionTeam.id}
+                    onChange={(event) => setSelectedControlTeam(event.target.value)}
+                  >
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.id}>{team.name}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="team-control-grid">
+                  {[
+                    ['members', 'Member Registration', submissionControl?.member_registration_state || 'LOCKED'],
+                    ['events', 'Event Participation Registration', submissionControl?.event_registration_state || 'LOCKED'],
+                  ].map(([kind, label, value]) => (
+                    <label className="team-control-card" key={kind}>
+                      <span>{label}</span>
+                      <select
+                        value={value}
+                        onChange={(event) => setTeamSubmissionState(submissionTeam, kind, event.target.value)}
+                        disabled={busy}
+                      >
+                        <option value="OPEN">OPEN</option>
+                        <option value="LOCKED">LOCKED</option>
+                        <option value="REOPENED">REOPENED</option>
+                      </select>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="team-review-summary">
+                  <h3>Event Submission Review</h3>
+                  <div className="team-review-stats">
+                    <span><strong>{reviewParticipants.length}</strong> registered participants</span>
+                    <span><strong>{reviewMissingEvents.length}</strong> events without registrations</span>
+                    <span><strong>{reviewDuplicates.length}</strong> duplicate warnings</span>
+                    <span>
+                      Last modification:{' '}
+                      {teamActivity.find((entry) => String(entry.team_id) === String(submissionTeam.id))?.created_at
+                        ? new Date(teamActivity.find((entry) => String(entry.team_id) === String(submissionTeam.id)).created_at).toLocaleString()
+                        : 'Not available'}
+                    </span>
+                  </div>
+                  <div className="team-review-events">
+                    {events.map((event) => {
+                      const eventParticipants = reviewParticipants.filter(
+                        (participant) => String(participant.event_id) === String(event.id)
+                      )
+                      return (
+                        <div key={event.id}>
+                          <strong>{event.name}</strong>
+                          {eventParticipants.length === 0 ? (
+                            <span>No participants submitted</span>
+                          ) : (
+                            <span>{eventParticipants.map((participant) =>
+                              members.find((member) => String(member.id) === String(participant.member_id))?.name || 'Unknown member'
+                            ).join(', ')}</span>
+                          )}
+                        </div>
+                      )
+                    })}
+                    {reviewDuplicates.map((participant, index) => (
+                      <p className="team-error" key={`${participant.id}-${index}`}>
+                        Duplicate: {members.find((member) => String(member.id) === String(participant.member_id))?.name || 'Unknown member'} is registered more than once for {events.find((event) => String(event.id) === String(participant.event_id))?.name || 'an event'}.
+                      </p>
+                    ))}
+                    {reviewMissingEvents.length > 0 && (
+                      <p className="team-admin-description">
+                        Missing registrations: {reviewMissingEvents.map((event) => event.name).join(', ')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="admin-panel-box">
+            <h2>Team Activity History</h2>
+            <label className="team-control-selector">
+              Team
+              <select
+                value={selectedActivityTeam || teams[0]?.id || ''}
+                onChange={(event) => setSelectedActivityTeam(event.target.value)}
+              >
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>{team.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="team-activity-list">
+              {teamActivity
+                .filter((entry) => String(entry.team_id) === String(selectedActivityTeam || teams[0]?.id))
+                .map((entry) => {
+                  const values = entry.new_values || entry.old_values || {}
+                  const affected = entry.entity_type === 'member'
+                    ? values.name
+                    : entry.entity_type === 'event_registration'
+                      ? `${members.find((member) => String(member.id) === String(values.member_id))?.name || 'Participant'} · ${events.find((event) => String(event.id) === String(values.event_id))?.name || 'Event'}`
+                      : entry.entity_type === 'team'
+                        ? 'Leadership assignments'
+                        : 'Submission settings'
+                  return (
+                    <article key={entry.id}>
+                      <div>
+                        <strong>{entry.action} · {entry.entity_type.replace('_', ' ')}</strong>
+                        <span>{affected} · {entry.actor_email || 'Festival administrator'}</span>
+                        {(entry.old_values || entry.new_values) && (
+                          <details>
+                            <summary>View recorded changes</summary>
+                            <pre>{JSON.stringify({
+                              previous: entry.old_values,
+                              updated: entry.new_values,
+                            }, null, 2)}</pre>
+                          </details>
+                        )}
+                      </div>
+                      <time>{new Date(entry.created_at).toLocaleString()}</time>
+                    </article>
+                  )
+                })}
+              {teamActivity.filter((entry) => String(entry.team_id) === String(selectedActivityTeam || teams[0]?.id)).length === 0 && (
+                <p className="team-admin-description">No activity recorded for this team.</p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
       {/* 3. MEMBERS */}
       {activeTab === 'Members' && (
         <div className="admin-panel-box">
@@ -1118,7 +1665,7 @@ export default function AdminPage() {
 
             <input
               type="text"
-              placeholder="Chest Number (optional)"
+              placeholder="Chest Number (optional; unique)"
               value={memberForm.chest_number}
               onChange={(e) =>
                 setMemberForm({
@@ -1200,14 +1747,14 @@ export default function AdminPage() {
               </div>
             ))}
           </div>
-        </div>
-      )}
-      {activeTab === 'Chest Number Management' && (
-        <section className="admin-panel-box chest-print-area">
+
+          <details className="chest-management-option" open>
+            <summary>Chest Number Options</summary>
+            <section className="chest-print-area">
           <div className="chest-management-heading">
             <div>
               <span className="section-kicker">STUDENT IDENTIFICATION</span>
-              <h2>Chest Number Management</h2>
+              <h2>Manage Chest Numbers</h2>
               <p>
                 Assign a unique chest number to each student. Automatically
                 generated numbers use the IQD-000001 format.
@@ -1378,9 +1925,11 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
-        </section>
+            </section>
+          </details>
+        </div>
       )}
-            {/* 4. EVENTS & ROSTER */}
+      {/* 4. EVENTS & ROSTER */}
       {activeTab === 'Events & Roster' && (
         <div className="admin-split">
           <div className="admin-panel-box">

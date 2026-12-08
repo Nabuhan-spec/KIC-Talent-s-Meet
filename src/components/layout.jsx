@@ -72,7 +72,7 @@ function FooterSocialIcon({ name }) {
 }
 
 export default function Layout() {
-  const { settings, isAdmin, loading, initialLoadComplete } = useFest()
+  const { settings, isAdmin, teamAccount, loading, initialLoadComplete } = useFest()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notificationStatus, setNotificationStatus] = useState(() => {
     if (!('Notification' in window)) return 'unsupported'
@@ -152,6 +152,9 @@ export default function Layout() {
           <NavLink to="/officials" onClick={() => setMenuOpen(false)}>Officials</NavLink>
           <NavLink to="/studio" onClick={() => setMenuOpen(false)}>Photo Studio</NavLink>
           <NavLink to="/live" onClick={() => setMenuOpen(false)}>Watch Live</NavLink>
+          <NavLink to="/team-login" onClick={() => setMenuOpen(false)}>
+            {teamAccount ? 'Team Dashboard' : 'Team Login'}
+          </NavLink>
           {isAdmin && (
             <NavLink to="/admin" className="admin-pill" onClick={() => setMenuOpen(false)}>
               Admin Panel
@@ -219,6 +222,7 @@ export default function Layout() {
               <Link to="/live">Watch Live</Link>
               <Link to="/leaderboard">Leaderboard</Link>
               <Link to="/officials">Officials</Link>
+              <Link to="/team-login">{teamAccount ? 'Team Dashboard' : 'Team Login'}</Link>
               <Link to="/admin">{isAdmin ? 'Dashboard' : 'Admin'}</Link>
             </nav>
           </div>

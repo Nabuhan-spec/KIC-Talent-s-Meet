@@ -30,6 +30,7 @@ export function FestProvider({ children }) {
 
   const [session, setSession] = useState(null)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [teamAccount, setTeamAccount] = useState(null)
 
   // Verify administrator access
   useEffect(() => {
@@ -43,28 +44,57 @@ export function FestProvider({ children }) {
 
       setSession(currentSession)
       setIsAdmin(false)
+      setTeamAccount(null)
 
       if (!currentSession) return
 
       try {
-        const { data, error } = await supabase
-          .from('admin_users')
-          .select('role')
-          .eq('user_id', currentSession.user.id)
-          .maybeSingle()
+        const [adminResult, teamResult] = await Promise.all([
+          supabase
+            .from('admin_users')
+            .select('role')
+            .eq('user_id', currentSession.user.id)
+            .maybeSingle(),
+          supabase
+            .from('team_accounts')
+            .select('team_id, designation, is_active')
+            .eq('user_id', currentSession.user.id)
+            .maybeSingle(),
+        ])
 
         if (!active || currentRequest !== requestId) return
 
-        if (error) {
-          console.error('Admin verification error:', error)
-          return
+        if (adminResult.error) {
+          console.error('Admin verification error:', adminResult.error)
+        } else {
+          setIsAdmin(adminResult.data?.role === 'admin')
         }
 
-        setIsAdmin(data?.role === 'admin')
+        if (teamResult.error) {
+          console.error('Team account verification error:', teamResult.error)
+        } else if (teamResult.data?.is_active) {
+          const { data: team, error: teamError } = await supabase
+            .from('teams')
+            .select('name')
+            .eq('id', teamResult.data.team_id)
+            .maybeSingle()
+
+          if (!active || currentRequest !== requestId) return
+          if (teamError) {
+            console.error('Team profile verification error:', teamError)
+          } else {
+            setTeamAccount({
+              ...teamResult.data,
+              team_name: team?.name || 'Team',
+            })
+          }
+        }
+
       } catch (err) {
         if (active && currentRequest === requestId) {
           console.error('Admin verification failed:', err)
           setIsAdmin(false)
+          setTeamAccount(null)
         }
       }
     }
@@ -288,6 +318,7 @@ export function FestProvider({ children }) {
 
         session,
         isAdmin,
+        teamAccount,
 
         settings: festival,
         frames: photoFrames,

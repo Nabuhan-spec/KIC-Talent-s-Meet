@@ -22,6 +22,10 @@ export default function TeamsPage() {
   const safeMembers = Array.isArray(members) ? members : []
   const safeParticipants = Array.isArray(participants) ? participants : []
   const safeEvents = Array.isArray(events) ? events : []
+  const selectedTeamProfile =
+    selectedTeam === 'ALL'
+      ? null
+      : safeTeams.find((team) => String(team.id) === String(selectedTeam))
 
   const filteredMembers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -196,6 +200,28 @@ export default function TeamsPage() {
               )
             })}
           </div>
+        )}
+
+        {selectedTeamProfile && (
+          <section className="tp-leadership" aria-labelledby="tp-leadership-title">
+            <div className="tp-leadership-heading">
+              <span className="tp-section-eyebrow">TEAM PROFILE</span>
+              <h2 id="tp-leadership-title">{selectedTeamProfile.name}</h2>
+              <p>Team Leadership</p>
+            </div>
+            <dl className="tp-leadership-list">
+              {[
+                ['Leader', selectedTeamProfile.leader_name],
+                ['Vice Leader', selectedTeamProfile.vice_leader_name],
+                ['Team Icon', selectedTeamProfile.team_icon_name],
+              ].map(([designation, name]) => (
+                <div className="tp-leadership-row" key={designation}>
+                  <dt>{designation}</dt>
+                  <dd>{name || 'Not assigned'}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         )}
       </section>
 
