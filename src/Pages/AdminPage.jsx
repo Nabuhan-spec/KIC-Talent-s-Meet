@@ -17,6 +17,14 @@ const TABS = [
   'Photo Frames',
 ]
 
+const getTeamFunctionErrorMessage = (error, action) => {
+  if (error?.name === 'FunctionsFetchError') {
+    const cause = error.cause instanceof Error ? ` (${error.cause.message})` : ''
+    return `Cannot reach the team account Edge Function. Deploy manage-team-accounts to the same Supabase project used by this site, then check its URL and CORS/network access.${cause}`
+  }
+  return error.message || `Unable to ${action} team account.`
+}
+
 const toLocalDateTimeInput = (value) => {
   if (!value) return ''
 
@@ -624,7 +632,7 @@ export default function AdminPage() {
       setAdminTeamAccounts(accounts || [])
       setTeamAdminMessage('Individual team account created.')
     } catch (error) {
-      setTeamAdminError(error.message || 'Unable to create team account.')
+      setTeamAdminError(getTeamFunctionErrorMessage(error, 'create'))
     } finally {
       setBusy(false)
     }
@@ -667,7 +675,7 @@ export default function AdminPage() {
           : `Account ${action === 'activate' ? 'activated' : 'deactivated'}.`
       )
     } catch (error) {
-      setTeamAdminError(error.message || `Unable to ${action} team account.`)
+      setTeamAdminError(getTeamFunctionErrorMessage(error, action))
     } finally {
       setBusy(false)
     }

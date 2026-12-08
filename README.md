@@ -41,10 +41,11 @@ history, participant-to-team links, and row-level security for team operations.
 It preserves existing participant rows and derives their team from the linked
 member.
 
-Deploy the administrator-only account management function from this project
-root with the Supabase CLI:
+Link the CLI to the same Supabase project configured by `VITE_SUPABASE_URL`,
+then deploy the administrator-only account management function:
 
 ```sh
+supabase link --project-ref <your-project-ref>
 supabase functions deploy manage-team-accounts
 ```
 
