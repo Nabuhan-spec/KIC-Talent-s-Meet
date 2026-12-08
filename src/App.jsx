@@ -10,12 +10,14 @@ import OfficialsPage from "./Pages/OfficialsPage";
 import PhotoStudioPage from "./Pages/PhotoStudioPage";
 import AdminPage from "./Pages/AdminPage";
 import LivePage from "./Pages/LivePage";
+import LaunchPage from "./Pages/LaunchPage";
 
 function App() {
   return (
     <FestProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/launch" element={<LaunchPage />} />
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/teams" element={<TeamsPage />} />
