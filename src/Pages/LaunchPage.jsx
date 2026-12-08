@@ -66,7 +66,7 @@ export default function LaunchPage() {
     setSequenceStage(0)
     playLaunchSound()
 
-    ;[650, 1550, 2450, 3350].forEach((delay, index) => {
+    ;[650, 1550, 2450, 3350, 4150].forEach((delay, index) => {
       timers.current.push(window.setTimeout(() => setSequenceStage(index + 1), delay))
     })
     timers.current.push(window.setTimeout(() => setPhase('live'), 5600))
@@ -147,9 +147,9 @@ export default function LaunchPage() {
             <div className="launch-stage__values" aria-live="polite">
               {VALUES.map((value, index) => (
                 <span
-                  className={sequenceStage > index ? 'is-visible' : ''}
+                  className={sequenceStage > index + 1 ? 'is-visible' : ''}
                   key={value}
-                  aria-hidden={sequenceStage <= index}
+                  aria-hidden={sequenceStage <= index + 1}
                 >
                   {value}
                 </span>
