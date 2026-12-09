@@ -56,3 +56,13 @@ After deployment, administrators can assign team leaders and create an
 individual account for each designation in **Admin → Team Leadership & Access**.
 Team members sign in from **Team Login**. Registration locks and submission
 reviews are in **Admin → Team Submission Control**.
+
+### Team photos
+
+After applying `supabase/team-management.sql`, apply
+[`supabase/team-photo-storage.sql`](./supabase/team-photo-storage.sql) in the
+Supabase SQL Editor to enable team photo uploads. It creates a public,
+image-only bucket for member photos (shown in public festival listings) and a
+private bucket for team account avatars. Storage policies limit member-photo
+uploads to the signed-in user's active team and keep account avatars accessible
+only to their owning account.

@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
 import { supabase } from '../lib/supabase'
+
+const TEAM_MEMBER_PHOTO_BUCKET = 'team-member-photos'
+const TEAM_ACCOUNT_AVATAR_BUCKET = 'team-account-avatars'
+const IMAGE_EXTENSIONS = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+const MAX_TEAM_IMAGE_BYTES = 5 * 1024 * 1024
 
 const EMPTY_MEMBER = {
   name: '',
@@ -9,10 +18,33 @@ const EMPTY_MEMBER = {
   division_id: '',
   chest_number: '',
   bio: '',
+  photo_url: '',
 }
 
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString() : 'Not available'
+
+const getImageExtension = (file) => {
+  const extension = IMAGE_EXTENSIONS[file.type]
+  if (!extension) throw new Error('Choose a JPEG, PNG, or WebP image.')
+  if (file.size > MAX_TEAM_IMAGE_BYTES) {
+    throw new Error('Images must be 5 MB or smaller.')
+  }
+  return extension
+}
+
+const getOwnedMemberPhotoPath = (photoUrl, teamId, userId) => {
+  if (typeof photoUrl !== 'string') return ''
+
+  const publicUrl = supabase.storage
+    .from(TEAM_MEMBER_PHOTO_BUCKET)
+    .getPublicUrl('').data.publicUrl
+  const prefix = publicUrl.endsWith('/') ? publicUrl : `${publicUrl}/`
+  if (!photoUrl.startsWith(prefix)) return ''
+
+  const path = photoUrl.slice(prefix.length).split('?')[0]
+  return path.startsWith(`${teamId}/${userId}/`) ? path : ''
+}
 
 const fetchTeamDashboardData = async (teamId) => {
   const [controlResult, activityResult] = await Promise.all([
@@ -56,6 +88,12 @@ export default function TeamDashboard() {
   const [memberSearch, setMemberSearch] = useState('')
   const [memberDivisionFilter, setMemberDivisionFilter] = useState('')
   const [memberForm, setMemberForm] = useState(EMPTY_MEMBER)
+  const [memberPhotoFile, setMemberPhotoFile] = useState(null)
+  const [memberPhotoPreview, setMemberPhotoPreview] = useState('')
+  const memberPhotoInputRef = useRef(null)
+  const memberPhotoPreviewRef = useRef('')
+  const accountPhotoInputRef = useRef(null)
+  const [accountAvatar, setAccountAvatar] = useState({ path: '', url: '' })
   const [editingMemberId, setEditingMemberId] = useState(null)
   const [selectedEventId, setSelectedEventId] = useState('')
   const [selectedMemberId, setSelectedMemberId] = useState('')
@@ -66,6 +104,8 @@ export default function TeamDashboard() {
   const [dashboardLoading, setDashboardLoading] = useState(true)
 
   const teamId = teamAccount?.team_id
+  const currentUserId = session?.user?.id
+  const accountAvatarPath = session?.user?.user_metadata?.team_account_avatar_path
   const ownTeam = teams.find((team) => String(team.id) === String(teamId))
   const teamMembers = useMemo(
     () => members.filter((member) => String(member.team_id) === String(teamId)),
@@ -95,6 +135,37 @@ export default function TeamDashboard() {
   const eventStatus = submissionControl?.event_registration_state || 'UNKNOWN'
   const canEditMembers = ['OPEN', 'REOPENED'].includes(memberStatus)
   const canEditEvents = ['OPEN', 'REOPENED'].includes(eventStatus)
+  const activeAccountAvatarUrl =
+    accountAvatar.path === accountAvatarPath ? accountAvatar.url : ''
+
+  useEffect(() => () => {
+    if (memberPhotoPreviewRef.current) {
+      URL.revokeObjectURL(memberPhotoPreviewRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (
+      typeof accountAvatarPath !== 'string'
+      || !currentUserId
+      || !accountAvatarPath.startsWith(`${currentUserId}/`)
+    ) return
+
+    let active = true
+    const loadAvatar = async () => {
+      const { data, error } = await supabase.storage
+        .from(TEAM_ACCOUNT_AVATAR_BUCKET)
+        .createSignedUrl(accountAvatarPath, 60 * 60)
+      if (error) throw error
+      if (active) setAccountAvatar({ path: accountAvatarPath, url: data.signedUrl })
+    }
+
+    loadAvatar().catch((error) => {
+      if (active) setDashboardError(error.message || 'Unable to load the account photo.')
+    })
+
+    return () => { active = false }
+  }, [accountAvatarPath, currentUserId])
 
   const reloadDashboard = useCallback(async () => {
     if (!teamId) return
@@ -180,28 +251,158 @@ export default function TeamDashboard() {
     if (error) setDashboardError(error.message)
   }
 
+  const clearMemberPhotoSelection = () => {
+    if (memberPhotoPreviewRef.current) {
+      URL.revokeObjectURL(memberPhotoPreviewRef.current)
+    }
+    memberPhotoPreviewRef.current = ''
+    setMemberPhotoFile(null)
+    setMemberPhotoPreview('')
+    if (memberPhotoInputRef.current) memberPhotoInputRef.current.value = ''
+  }
+
+  const handleMemberPhotoChange = (event) => {
+    const file = event.currentTarget.files?.[0]
+    if (!file) return
+
+    try {
+      getImageExtension(file)
+    } catch (error) {
+      clearMemberPhotoSelection()
+      setDashboardError(error.message || 'Unable to use this image.')
+      return
+    }
+
+    if (memberPhotoPreviewRef.current) {
+      URL.revokeObjectURL(memberPhotoPreviewRef.current)
+    }
+    const preview = URL.createObjectURL(file)
+    memberPhotoPreviewRef.current = preview
+    setMemberPhotoFile(file)
+    setMemberPhotoPreview(preview)
+    setDashboardError('')
+  }
+
+  const uploadAccountAvatar = async (event) => {
+    const file = event.currentTarget.files?.[0]
+    if (!file) return
+
+    setWorking(true)
+    setDashboardError('')
+    setMessage('')
+    try {
+      getImageExtension(file)
+      if (!currentUserId || !session?.user) {
+        throw new Error('Sign in with an active team account to upload a photo.')
+      }
+
+      const path = `${currentUserId}/profile`
+      const { error: uploadError } = await supabase.storage
+        .from(TEAM_ACCOUNT_AVATAR_BUCKET)
+        .upload(path, file, {
+          cacheControl: '3600',
+          contentType: file.type,
+          upsert: true,
+        })
+      if (uploadError) throw uploadError
+
+      const { error: profileError } = await supabase.auth.updateUser({
+        data: {
+          ...session.user.user_metadata,
+          team_account_avatar_path: path,
+        },
+      })
+      if (profileError) throw profileError
+
+      const { data, error: signedUrlError } = await supabase.storage
+        .from(TEAM_ACCOUNT_AVATAR_BUCKET)
+        .createSignedUrl(path, 60 * 60)
+      if (signedUrlError) throw signedUrlError
+
+      setAccountAvatar({ path, url: data.signedUrl })
+      setMessage('Team account photo updated.')
+    } catch (error) {
+      setDashboardError(error.message || 'Unable to update the team account photo.')
+    } finally {
+      setWorking(false)
+      if (accountPhotoInputRef.current) accountPhotoInputRef.current.value = ''
+    }
+  }
+
   const saveMember = async (event) => {
     event.preventDefault()
     if (!canEditMembers || !teamId) return
     setWorking(true)
     setMessage('')
     setDashboardError('')
+    let uploadedPhotoPath = ''
     try {
+      if (memberPhotoFile && !currentUserId) {
+        throw new Error('Sign in with an active team account to upload a member photo.')
+      }
+
+      const previousPhotoPath = memberPhotoFile
+        ? getOwnedMemberPhotoPath(memberForm.photo_url, teamId, currentUserId)
+        : ''
+      let photoUrl = memberForm.photo_url || null
+      if (memberPhotoFile) {
+        const extension = getImageExtension(memberPhotoFile)
+        uploadedPhotoPath = `${teamId}/${currentUserId}/${crypto.randomUUID()}.${extension}`
+        const { error: uploadError } = await supabase.storage
+          .from(TEAM_MEMBER_PHOTO_BUCKET)
+          .upload(uploadedPhotoPath, memberPhotoFile, {
+            cacheControl: '3600',
+            contentType: memberPhotoFile.type,
+            upsert: false,
+          })
+        if (uploadError) throw uploadError
+
+        const { data } = supabase.storage
+          .from(TEAM_MEMBER_PHOTO_BUCKET)
+          .getPublicUrl(uploadedPhotoPath)
+        photoUrl = data.publicUrl
+      }
+
       const payload = {
         ...memberForm,
         team_id: teamId,
         division_id: memberForm.division_id || null,
         chest_number: memberForm.chest_number.trim() || null,
+        photo_url: photoUrl,
       }
       const result = editingMemberId
         ? await supabase.from('members').update(payload).eq('id', editingMemberId)
         : await supabase.from('members').insert([payload])
-      if (result.error) throw result.error
+      if (result.error) {
+        if (uploadedPhotoPath) {
+          const { error: cleanupError } = await supabase.storage
+            .from(TEAM_MEMBER_PHOTO_BUCKET)
+            .remove([uploadedPhotoPath])
+          if (cleanupError) {
+            console.error('Unable to remove a team photo after its member save failed:', cleanupError)
+            throw new Error(`${result.error.message} The uploaded photo could not be removed from storage.`)
+          }
+        }
+        throw result.error
+      }
+      uploadedPhotoPath = ''
+      let cleanupWarning = false
+      if (previousPhotoPath) {
+        const { error: cleanupError } = await supabase.storage
+          .from(TEAM_MEMBER_PHOTO_BUCKET)
+          .remove([previousPhotoPath])
+        if (cleanupError) {
+          console.error('Unable to remove a replaced team member photo:', cleanupError)
+          cleanupWarning = true
+        }
+      }
       await refreshData()
       await reloadDashboard()
       setMemberForm(EMPTY_MEMBER)
+      clearMemberPhotoSelection()
       setEditingMemberId(null)
-      setMessage(editingMemberId ? 'Member details updated.' : 'Member added.')
+      const savedMessage = editingMemberId ? 'Member details updated.' : 'Member added.'
+      setMessage(cleanupWarning ? `${savedMessage} The previous photo could not be removed.` : savedMessage)
     } catch (error) {
       setDashboardError(error.message || 'Unable to save member.')
     } finally {
@@ -210,6 +411,7 @@ export default function TeamDashboard() {
   }
 
   const editMember = (member) => {
+    clearMemberPhotoSelection()
     setEditingMemberId(member.id)
     setMemberForm({
       name: member.name || '',
@@ -217,6 +419,7 @@ export default function TeamDashboard() {
       division_id: member.division_id || '',
       chest_number: member.chest_number || '',
       bio: member.bio || '',
+      photo_url: member.photo_url || '',
     })
   }
 
@@ -225,11 +428,22 @@ export default function TeamDashboard() {
     setWorking(true)
     setDashboardError('')
     try {
+      const photoPath = getOwnedMemberPhotoPath(member.photo_url, teamId, currentUserId)
       const { error } = await supabase.from('members').delete().eq('id', member.id)
       if (error) throw error
+      let cleanupWarning = false
+      if (photoPath) {
+        const { error: cleanupError } = await supabase.storage
+          .from(TEAM_MEMBER_PHOTO_BUCKET)
+          .remove([photoPath])
+        if (cleanupError) {
+          console.error('Unable to remove a team member photo after its member was removed:', cleanupError)
+          cleanupWarning = true
+        }
+      }
       await refreshData()
       await reloadDashboard()
-      setMessage('Member removed.')
+      setMessage(cleanupWarning ? 'Member removed. The photo could not be removed from storage.' : 'Member removed.')
     } catch (error) {
       setDashboardError(error.message || 'Unable to remove member.')
     } finally {
@@ -325,7 +539,7 @@ export default function TeamDashboard() {
 
   if (!session) {
     return (
-      <main className="team-dashboard-page">
+      <div className="team-dashboard-page">
         <section className="team-login-panel">
           <span className="section-kicker">TEAM ACCESS</span>
           <h1>Team <span>Login.</span></h1>
@@ -357,47 +571,70 @@ export default function TeamDashboard() {
             </button>
           </form>
         </section>
-      </main>
+      </div>
     )
   }
 
   if (isAdmin) {
     return (
-      <main className="team-dashboard-page">
+      <div className="team-dashboard-page">
         <section className="team-login-panel">
           <span className="section-kicker">ADMIN ACCOUNT</span>
           <h1>Administrator <span>Access.</span></h1>
           <p>Use the Admin Dashboard to manage festival and team submissions.</p>
           <Link className="primary-button" to="/admin">Open Admin Dashboard</Link>
         </section>
-      </main>
+      </div>
     )
   }
 
   if (!teamAccount) {
     return (
-      <main className="team-dashboard-page">
+      <div className="team-dashboard-page">
         <section className="team-login-panel">
           <span className="section-kicker">TEAM ACCESS</span>
           <h1>Account <span>Unavailable.</span></h1>
           <p>This account does not have an active team role. Contact the festival administrator.</p>
           <button type="button" className="secondary-button" onClick={signOut}>Sign Out</button>
         </section>
-      </main>
+      </div>
     )
   }
 
   if (dashboardLoading) {
-    return <main className="team-dashboard-page"><p role="status">Loading team workspace…</p></main>
+    return <div className="team-dashboard-page"><p role="status">Loading team workspace…</p></div>
   }
 
   return (
-    <main className="team-dashboard-page">
+    <div className="team-dashboard-page">
       <header className="team-dashboard-header">
         <div>
           <span className="section-kicker">TEAM WORKSPACE</span>
           <h1>{ownTeam?.name || teamAccount.team_name}</h1>
           <p>Signed in as <strong>{teamAccount.designation}</strong></p>
+        </div>
+        <div className="team-account-profile">
+          <div className="team-account-avatar">
+            {activeAccountAvatarUrl ? (
+              <img src={activeAccountAvatarUrl} alt={`${teamAccount.designation} profile`} />
+            ) : (
+              <span aria-hidden="true">
+                {teamAccount.designation.split(' ').map((word) => word[0]).join('').slice(0, 2)}
+              </span>
+            )}
+          </div>
+          <div className="team-account-photo-controls">
+            <label htmlFor="team-account-photo">Account photo</label>
+            <input
+              ref={accountPhotoInputRef}
+              id="team-account-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={uploadAccountAvatar}
+              disabled={working}
+            />
+            <small>Private to your team account · 5 MB max</small>
+          </div>
         </div>
         <button type="button" className="secondary-button" onClick={signOut}>Sign Out</button>
       </header>
@@ -461,6 +698,33 @@ export default function TeamDashboard() {
               aria-label="Additional member details"
               rows={2}
             />
+            <div className="team-member-photo-control">
+              <div className="team-member-photo-preview">
+                {memberPhotoPreview || memberForm.photo_url ? (
+                  <img
+                    src={memberPhotoPreview || memberForm.photo_url}
+                    alt=""
+                  />
+                ) : (
+                  <span aria-hidden="true">Photo</span>
+                )}
+              </div>
+              <div>
+                <label htmlFor="team-member-photo">Member photo <span>(optional)</span></label>
+                <input
+                  ref={memberPhotoInputRef}
+                  id="team-member-photo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleMemberPhotoChange}
+                  disabled={working}
+                  aria-describedby="team-member-photo-help"
+                />
+                <small id="team-member-photo-help">
+                  Public in festival member listings · JPEG, PNG, or WebP · 5 MB max
+                </small>
+              </div>
+            </div>
             <div className="team-form-actions">
               <button type="submit" className="primary-button" disabled={working}>
                 {working ? 'Saving…' : editingMemberId ? 'Save Member' : 'Add Member'}
@@ -469,7 +733,11 @@ export default function TeamDashboard() {
                 <button
                   type="button"
                   className="secondary-button"
-                  onClick={() => { setEditingMemberId(null); setMemberForm(EMPTY_MEMBER) }}
+                  onClick={() => {
+                    setEditingMemberId(null)
+                    setMemberForm(EMPTY_MEMBER)
+                    clearMemberPhotoSelection()
+                  }}
                 >
                   Cancel
                 </button>
@@ -504,7 +772,18 @@ export default function TeamDashboard() {
             <tbody>
               {filteredMembers.map((member) => (
                 <tr key={member.id}>
-                  <td>{member.name}</td>
+                  <td>
+                    <span className="team-member-name-cell">
+                      {member.photo_url ? (
+                        <img src={member.photo_url} alt="" loading="lazy" />
+                      ) : (
+                        <span className="team-member-avatar-fallback" aria-hidden="true">
+                          {member.name?.trim()?.[0] || '?'}
+                        </span>
+                      )}
+                      {member.name}
+                    </span>
+                  </td>
                   <td>{member.class_name || '—'}</td>
                   <td>{divisions.find((division) => String(division.id) === String(member.division_id))?.name || '—'}</td>
                   <td>{member.chest_number || '—'}</td>
@@ -620,6 +899,6 @@ export default function TeamDashboard() {
           </div>
         )}
       </section>
-    </main>
+    </div>
   )
 }

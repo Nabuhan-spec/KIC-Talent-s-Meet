@@ -138,13 +138,14 @@ export default function Layout() {
           </div>
         </div>
       )}
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <nav className={`navbar ${isScrolled ? 'navbar-scrolled' : ''}`}>
         <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
           <img src="/iqdam-symbol.png" alt="" className="brand-logo-img" />
           <span>{appName}</span>
         </Link>
 
-        <div className={`nav-links ${menuOpen ? 'mobile-open' : ''}`}>
+        <div id="primary-navigation" className={`nav-links ${menuOpen ? 'mobile-open' : ''}`}>
           <NavLink to="/" end onClick={() => setMenuOpen(false)}>Home</NavLink>
           <NavLink to="/events" onClick={() => setMenuOpen(false)}>Events</NavLink>
           <NavLink to="/teams" onClick={() => setMenuOpen(false)}>Teams</NavLink>
@@ -188,16 +189,19 @@ export default function Layout() {
           )}
           <Link to="/studio" className="nav-button">Photo Studio ↗</Link>
           <button
+            type="button"
             className="mobile-menu-toggle"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle Menu"
+            aria-controls="primary-navigation"
+            aria-expanded={menuOpen}
           >
             {menuOpen ? '✕' : '☰'}
           </button>
         </div>
       </nav>
 
-      <main className="main-content">
+      <main id="main-content" className="main-content">
         <Outlet />
       </main>
 

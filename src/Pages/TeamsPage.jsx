@@ -91,7 +91,7 @@ export default function TeamsPage() {
   const totalMembers = safeMembers.length
 
   return (
-    <main className="tp-page">
+    <div className="tp-page">
       {/* Page heading */}
       <header className="tp-header">
         <div className="tp-kicker">
@@ -621,6 +621,6 @@ export default function TeamsPage() {
           </section>
         </div>
       )}
-    </main>
+    </div>
   )
 }
