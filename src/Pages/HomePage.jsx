@@ -8,8 +8,8 @@ const categories = [
   { name: 'BAKALOORIYA', icon: '🎓', color: 'purple', count: 'BAKALOORIYA Division' },
   { name: 'ULYA', icon: '⚡', color: 'orange', count: 'ULYA Division' },
   { name: 'SANAVIYYA', icon: '🌟', color: 'pink', count: 'SANAVIYYA Division' },
-  { name: 'House', icon: '🏆', color: 'blue', count: 'House Events' },
-  { name: 'General', icon: '🎭', color: 'green', count: 'Open to Everyone' },
+  { name: 'HOUSE', icon: '🏆', color: 'blue', count: 'House Events' },
+  { name: 'GENERAL', icon: '🎭', color: 'green', count: 'Open to Everyone' },
 ]
 
 const features = [

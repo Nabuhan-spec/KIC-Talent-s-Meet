@@ -63,7 +63,23 @@ const toLocalDateTimeInput = (value) => {
     date.getDate()
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
+const normalizeEventCategory = (value) => {
+  const category = String(value || '').trim().toUpperCase()
 
+  const allowedCategories = [
+    'BAKALOORIYA',
+    'ULYA',
+    'SANAVIYYA',
+    'HOUSE',
+    'GENERAL',
+  ]
+
+  if (!allowedCategories.includes(category)) {
+    throw new Error(`Invalid event category: ${category}`)
+  }
+
+  return category
+}
 export default function AdminPage() {
   const {
     session,
@@ -841,43 +857,50 @@ export default function AdminPage() {
   }
 
   // ADD EVENT
-  const addEvent = async (e) => {
-    e.preventDefault()
-    setBusy(true)
+ const addEvent = async (e) => {
+  e.preventDefault()
+  setBusy(true)
 
-    try {
-      const payload = {
-        ...eventForm,
-        duration_minutes: Number(eventForm.duration_minutes) || 60,
-        event_date: eventForm.event_date
-          ? new Date(eventForm.event_date).toISOString()
-          : null,
-        status: 'upcoming',
-      }
-
-      const { error } = await supabase.from('events').insert([payload])
-
-      if (error) throw error
-
-      setEventForm({
-        name: '',
-        category: 'BAKALOORIYA',
-        description: '',
-        venue: '',
-        event_date: '',
-        duration_minutes: 60,
-        event_type: 'stage',
-        status: 'upcoming',
-      })
-
-      await refreshData()
-      notify('✓ Event created!')
-    } catch (err) {
-      alert(err.message)
-    } finally {
-      setBusy(false)
+  try {
+    const payload = {
+      ...eventForm,
+      name: eventForm.name.trim(),
+      category: normalizeEventCategory(eventForm.category),
+      duration_minutes: Number(eventForm.duration_minutes) || 60,
+      event_date: eventForm.event_date
+        ? new Date(eventForm.event_date).toISOString()
+        : null,
+      status: 'upcoming',
     }
+
+    console.log('Creating event:', payload)
+
+    const { error } = await supabase
+      .from('events')
+      .insert([payload])
+
+    if (error) throw error
+
+    setEventForm({
+      name: '',
+      category: 'BAKALOORIYA',
+      description: '',
+      venue: '',
+      event_date: '',
+      duration_minutes: 60,
+      event_type: 'stage',
+      status: 'upcoming',
+    })
+
+    await refreshData()
+    notify('✓ Event created!')
+  } catch (err) {
+    console.error('Event creation error:', err)
+    alert(err.message || 'Unable to create event.')
+  } finally {
+    setBusy(false)
   }
+}
 
   // EDIT / RESCHEDULE EVENT
   const resetEventForm = () => {
@@ -912,42 +935,45 @@ export default function AdminPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const updateEvent = async (e) => {
-    e.preventDefault()
-    if (!editingEventId) return
+ const updateEvent = async (e) => {
+  e.preventDefault()
+  if (!editingEventId) return
 
-    setBusy(true)
+  setBusy(true)
 
-    try {
-      const payload = {
-        name: eventForm.name.trim(),
-        category: eventForm.category,
-        description: eventForm.description,
-        venue: eventForm.venue,
-        duration_minutes: Number(eventForm.duration_minutes) || 60,
-        event_type: eventForm.event_type,
-        event_date: eventForm.event_date
-          ? new Date(eventForm.event_date).toISOString()
-          : null,
-        status: 'upcoming',
-      }
-
-      const { error } = await supabase
-        .from('events')
-        .update(payload)
-        .eq('id', editingEventId)
-
-      if (error) throw error
-
-      await refreshData()
-      resetEventForm()
-      notify('✓ Event updated successfully!')
-    } catch (err) {
-      alert(err.message || 'Unable to update event.')
-    } finally {
-      setBusy(false)
+  try {
+    const payload = {
+      name: eventForm.name.trim(),
+      category: normalizeEventCategory(eventForm.category),
+      description: eventForm.description,
+      venue: eventForm.venue,
+      duration_minutes: Number(eventForm.duration_minutes) || 60,
+      event_type: eventForm.event_type,
+      event_date: eventForm.event_date
+        ? new Date(eventForm.event_date).toISOString()
+        : null,
+      status: 'upcoming',
     }
+
+    console.log('Updating event:', payload)
+
+    const { error } = await supabase
+      .from('events')
+      .update(payload)
+      .eq('id', editingEventId)
+
+    if (error) throw error
+
+    await refreshData()
+    resetEventForm()
+    notify('✓ Event updated successfully!')
+  } catch (err) {
+    console.error('Event update error:', err)
+    alert(err.message || 'Unable to update event.')
+  } finally {
+    setBusy(false)
   }
+}
 
   // REGISTER PARTICIPANT
   const registerParticipant = async (e) => {
@@ -2028,8 +2054,8 @@ export default function AdminPage() {
                 <option value="BAKALOORIYA">BAKALOORIYA</option>
                 <option value="ULYA">ULYA</option>
                 <option value="SANAVIYYA">SANAVIYYA</option>
-                <option value="House">House</option>
-                <option value="General">General</option>
+                <option value="HOUSE">House</option>
+<option value="GENERAL">General</option>
               </select>
 
               <input
