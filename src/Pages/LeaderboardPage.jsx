@@ -61,6 +61,34 @@ function TeamAvatar({ team, size = 'md' }) {
   )
 }
 
+function MemberAvatar({ member, size = 'md' }) {
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState('')
+  const name = String(member?.name || '').trim() || '?'
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join('')
+
+  if (member?.photo_url && failedPhotoUrl !== member.photo_url) {
+    return (
+      <img
+        src={member.photo_url}
+        alt=""
+        className={`lb-member-avatar lb-member-avatar-${size}`}
+        loading="lazy"
+        onError={() => setFailedPhotoUrl(member.photo_url)}
+      />
+    )
+  }
+
+  return (
+    <span className={`lb-member-avatar lb-member-avatar-${size} lb-member-avatar-initials`} aria-hidden="true">
+      {initials}
+    </span>
+  )
+}
+
 function Medals({ gold, silver, bronze }) {
   return (
     <div className="lb-medals" aria-label={`${gold} first, ${silver} second, ${bronze} third places`}>
@@ -200,6 +228,7 @@ export default function LeaderboardPage() {
         return {
           id: memberId,
           name: member?.name || 'Participant',
+          photoUrl: member?.photo_url || '',
           teamId: member?.team_id || entry.teamId,
           ...entry,
         }
@@ -208,8 +237,10 @@ export default function LeaderboardPage() {
       .slice(0, 5)
   }, [scopedResults, members])
 
-  const getMemberName = (id) => members.find((m) => m.id === id)?.name
-  const getTeamName = (id) => teams.find((t) => t.id === id)?.name || 'Team'
+  const getMember = (id) => members.find((member) => member.id === id)
+  const getTeam = (id) => teams.find((team) => team.id === id)
+  const getMemberName = (id) => getMember(id)?.name
+  const getTeamName = (id) => getTeam(id)?.name || 'Team'
 
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -398,6 +429,7 @@ export default function LeaderboardPage() {
               {topPerformers.map((person, index) => (
                 <li key={person.id} className="lb-performer" style={{ '--delay': `${index * 60}ms` }}>
                   <span className="lb-performer-rank">{index + 1}</span>
+                  <MemberAvatar member={{ name: person.name, photo_url: person.photoUrl }} />
                   <div className="lb-performer-info">
                     <strong>{person.name}</strong>
                     <span>{getTeamName(person.teamId)}</span>
@@ -452,6 +484,11 @@ export default function LeaderboardPage() {
                           className={`lb-result-row ${place <= 3 ? `lb-pos-${place}` : ''}`}
                         >
                           <span className="lb-pos">{positionLabel(r.position)}</span>
+                          {r.member_id ? (
+                            <MemberAvatar member={getMember(r.member_id)} size="sm" />
+                          ) : (
+                            <TeamAvatar team={getTeam(r.team_id) || { name: getTeamName(r.team_id) }} size="sm" />
+                          )}
                           <div className="lb-result-who">
                             <strong>{getMemberName(r.member_id) || getTeamName(r.team_id)}</strong>
                             {r.member_id && <span>{getTeamName(r.team_id)}</span>}
