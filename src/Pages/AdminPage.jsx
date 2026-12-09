@@ -17,11 +17,37 @@ const TABS = [
   'Photo Frames',
 ]
 
-const getTeamFunctionErrorMessage = (error, action) => {
+const getTeamFunctionErrorMessage = async (error, action) => {
   if (error?.name === 'FunctionsFetchError') {
     const cause = error.cause instanceof Error ? ` (${error.cause.message})` : ''
     return `Cannot reach the team account Edge Function. Deploy manage-team-accounts to the same Supabase project used by this site, then check its URL and CORS/network access.${cause}`
   }
+
+  if (error?.name === 'FunctionsHttpError' && typeof error.context?.clone === 'function') {
+    const responseBody = await error.context.clone().text()
+    if (responseBody) {
+      let payload
+      try {
+        payload = JSON.parse(responseBody)
+      } catch {
+        return responseBody
+      }
+
+      const message =
+        typeof payload?.error === 'string'
+          ? payload.error
+          : typeof payload?.message === 'string'
+            ? payload.message
+            : responseBody
+      const details = [
+        typeof payload?.code === 'string' ? `code ${payload.code}` : '',
+        Number.isInteger(payload?.status) ? `Auth HTTP ${payload.status}` : '',
+      ].filter(Boolean)
+
+      return details.length ? `${message} (${details.join(', ')})` : message
+    }
+  }
+
   return error.message || `Unable to ${action} team account.`
 }
 
@@ -632,7 +658,7 @@ export default function AdminPage() {
       setAdminTeamAccounts(accounts || [])
       setTeamAdminMessage('Individual team account created.')
     } catch (error) {
-      setTeamAdminError(getTeamFunctionErrorMessage(error, 'create'))
+      setTeamAdminError(await getTeamFunctionErrorMessage(error, 'create'))
     } finally {
       setBusy(false)
     }
@@ -675,7 +701,7 @@ export default function AdminPage() {
           : `Account ${action === 'activate' ? 'activated' : 'deactivated'}.`
       )
     } catch (error) {
-      setTeamAdminError(getTeamFunctionErrorMessage(error, action))
+      setTeamAdminError(await getTeamFunctionErrorMessage(error, action))
     } finally {
       setBusy(false)
     }
