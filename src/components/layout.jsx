@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
-import { requestNotificationPermission } from '../lib/notifications'
+import {
+  requestNotificationPermission,
+  restorePushSubscription,
+  subscribeToPushNotifications
+} from '../lib/notifications'
 
 const socialLinks = [
   {
@@ -76,6 +80,7 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [notificationStatus, setNotificationStatus] = useState(() => {
     if (!('Notification' in window)) return 'unsupported'
+    if (!('PushManager' in window)) return 'unsupported'
     return Notification.permission
   })
   const [installPrompt, setInstallPrompt] = useState(null)
@@ -83,6 +88,26 @@ export default function Layout() {
 
   const appName = 'IQDAM 2K26'
   const showInitialLoader = loading && !initialLoadComplete
+
+  useEffect(() => {
+    let active = true
+    if (!('Notification' in window)) return undefined
+
+    if (Notification.permission === 'granted') {
+      restorePushSubscription()
+        .then((isSubscribed) => {
+          if (active && !isSubscribed) setNotificationStatus('needs-subscription')
+        })
+        .catch((error) => {
+          console.error('Unable to restore push subscription:', error)
+          if (active) setNotificationStatus('needs-subscription')
+        })
+    }
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 24)
@@ -109,8 +134,18 @@ export default function Layout() {
   }, [])
 
   const enableNotifications = async () => {
-    const permission = await requestNotificationPermission()
-    setNotificationStatus(permission)
+    try {
+      const permission = await requestNotificationPermission()
+      setNotificationStatus(permission)
+      if (permission === 'granted') {
+        await subscribeToPushNotifications()
+        setNotificationStatus('granted')
+      }
+    } catch (error) {
+      console.error('Unable to enable push notifications:', error)
+      setNotificationStatus('needs-subscription')
+      window.alert(error.message || 'Unable to enable notifications on this device.')
+    }
   }
 
   const installApp = async () => {
@@ -184,7 +219,9 @@ export default function Layout() {
               aria-label="Enable live festival alerts"
             >
               <span aria-hidden="true">🔔</span>
-              <span className="notification-toggle-label">Alerts</span>
+              <span className="notification-toggle-label">
+                {notificationStatus === 'needs-subscription' ? 'Enable Alerts' : 'Alerts'}
+              </span>
             </button>
           )}
           <Link to="/studio" className="nav-button">Photo Studio ↗</Link>

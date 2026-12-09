@@ -261,11 +261,6 @@ export function FestProvider({ children }) {
         async (payload) => {
           if (!active || !payload.new?.is_published) return
           await refreshData()
-          showFestivalNotification(payload.new.title || 'New announcement', {
-            body: payload.new.message || 'A new festival announcement was published.',
-            tag: `announcement-${payload.new.id}`,
-            data: { url: '/events' }
-          })
         }
       )
       .on(

@@ -79,7 +79,7 @@ self.addEventListener('push', (event) => {
     try {
       return event.data ? event.data.json() : {}
     } catch {
-      return { title: 'Festival update' }
+      return { title: 'Festival update', body: 'A new update has been published.' }
     }
   })()
 

@@ -32,6 +32,32 @@ Automatic numbers use the `IQD-000001` format; the directory supports searching
 by chest number, and the admin list can be downloaded as CSV or printed / saved
 as PDF.
 
+## Push notifications
+
+Apply [`supabase/push-notifications.sql`](./supabase/push-notifications.sql) in
+the Supabase SQL Editor. It creates a private table for browser push
+subscriptions; only the Vercel server function can read or update it.
+
+Generate a VAPID key pair with `npx web-push generate-vapid-keys`, then configure
+these Vercel environment variables for the deployment:
+
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (for example,
+  `mailto:kicartsfest2026@gmail.com`)
+- `VITE_VAPID_PUBLIC_KEY` (the same public key, available to the browser)
+
+Never expose `SUPABASE_SERVICE_ROLE_KEY` or `VAPID_PRIVATE_KEY` through a
+`VITE_` variable. Rebuild and deploy after configuring the variables. When a
+student enables alerts, their browser subscription is saved. Publishing an
+announcement calls the Vercel function, which verifies the administrator and
+sends the announcement to saved subscriptions. Expired endpoints are removed.
+For Supabase projects configured with publishable keys, the function can use
+the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` values
+instead of `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+
+Push works in supported Android browsers and iOS/iPadOS 16.4+ when the site is
+installed to the Home Screen and notifications are allowed.
+
 ## Team leadership and submissions
 
 Apply [`supabase/team-management.sql`](./supabase/team-management.sql) in the

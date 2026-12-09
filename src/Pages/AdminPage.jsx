@@ -1044,9 +1044,11 @@ export default function AdminPage() {
   const addAnnouncement = async (e) => {
     e.preventDefault()
 
-    const { error } = await supabase
+    const { data: announcement, error } = await supabase
       .from('announcements')
       .insert([newsForm])
+      .select('id')
+      .single()
 
     if (error) {
       alert(error.message)
@@ -1058,7 +1060,35 @@ export default function AdminPage() {
       })
 
       await refreshData()
-      notify('✓ Announcement saved!')
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+        if (sessionError) throw sessionError
+        if (!sessionData.session) throw new Error('Your admin session has expired.')
+
+        const response = await fetch('/api/push-notifications', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${sessionData.session.access_token}`
+          },
+          body: JSON.stringify({
+            action: 'publish',
+            announcementId: announcement.id
+          })
+        })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Push delivery could not be started.')
+
+        const pushStatus = result.subscribers
+          ? `Push sent to ${result.sent}/${result.subscribers} device(s)` +
+            (result.failed ? `; ${result.failed} failed` : '') +
+            (result.expired ? `; ${result.expired} expired subscription(s) removed` : '')
+          : 'No students are subscribed for push notifications yet'
+        notify(`✓ Announcement saved! ${pushStatus}.`)
+      } catch (pushError) {
+        console.error('Announcement saved, but push delivery failed:', pushError)
+        notify(`✓ Announcement saved, but push delivery failed: ${pushError.message}`)
+      }
     }
   }
 
