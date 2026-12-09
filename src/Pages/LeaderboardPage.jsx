@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useFest } from '../context/festcontext'
 
-const CATEGORIES = ['All', 'Senior', 'Junior', 'Sub-Junior', 'House', 'General']
+const CATEGORIES = ['All', 'BAKALOORIYA', 'ULYA', 'SANAVIYYA', 'House', 'General']
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
@@ -507,3 +507,4 @@ export default function LeaderboardPage() {
     </div>
   )
 }
+

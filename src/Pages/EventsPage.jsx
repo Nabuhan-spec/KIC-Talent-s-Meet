@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
 import { getEventEndTime, getEventState } from '../lib/eventStatus'
 
-const CATEGORIES = ['All', 'Senior', 'Junior', 'Sub-Junior', 'House', 'General']
+const CATEGORIES = ['All', 'BAKALOORIYA', 'ULYA', 'SANAVIYYA', 'House', 'General']
 
 const formatDate = (date, options = {}) => {
   if (!date) return 'Schedule TBA'
@@ -571,3 +571,4 @@ export default function EventsPage() {
     </div>
   )
 }
+
