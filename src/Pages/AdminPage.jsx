@@ -105,7 +105,7 @@ export default function AdminPage() {
 
   const [eventForm, setEventForm] = useState({
     name: '',
-    category: 'Senior',
+    category: 'BAKALOORIYA',
     description: '',
     venue: '',
     event_date: '',
@@ -861,7 +861,7 @@ export default function AdminPage() {
 
       setEventForm({
         name: '',
-        category: 'Senior',
+        category: 'BAKALOORIYA',
         description: '',
         venue: '',
         event_date: '',
@@ -884,7 +884,7 @@ export default function AdminPage() {
     setEditingEventId(null)
     setEventForm({
       name: '',
-      category: 'Senior',
+      category: 'BAKALOORIYA',
       description: '',
       venue: '',
       event_date: '',
@@ -899,7 +899,7 @@ export default function AdminPage() {
 
     setEventForm({
       name: event.name || '',
-      category: event.category || 'Senior',
+      category: event.category || 'BAKALOORIYA',
       description: event.description || '',
       venue: event.venue || '',
       event_date: toLocalDateTimeInput(event.event_date),
@@ -2025,9 +2025,9 @@ export default function AdminPage() {
                   })
                 }
               >
-                <option value="Senior">Senior</option>
-                <option value="Junior">Junior</option>
-                <option value="Sub-Junior">Sub-Junior</option>
+                <option value="BAKALOORIYA">BAKALOORIYA</option>
+                <option value="ULYA">ULYA</option>
+                <option value="SANAVIYYA">SANAVIYYA</option>
                 <option value="House">House</option>
                 <option value="General">General</option>
               </select>
