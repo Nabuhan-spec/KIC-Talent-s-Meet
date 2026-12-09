@@ -5,22 +5,23 @@ import ConstellationCanvas from '../components/ConstellationCanvas'
 import './HomePage.css'
 
 const categories = [
-  { name: 'BAKALOORIYA', icon: '\u{1F393}', color: 'purple', count: 'BAKALOORIYA Division' },
-  { name: 'ULYA', icon: '\u26A1', color: 'orange', count: 'ULYA Division' },
-  { name: 'SANAVIYYA', icon: '\u{1F31F}', color: 'pink', count: 'SANAVIYYA Division' },
-  { name: 'House', icon: '\u{1F3C6}', color: 'blue', count: 'House Events' },
-  { name: 'General', icon: '\u{1F3AD}', color: 'green', count: 'Open to Everyone' },
+  { name: 'BAKALOORIYA', icon: '🎓', color: 'purple', count: 'BAKALOORIYA Division' },
+  { name: 'ULYA', icon: '⚡', color: 'orange', count: 'ULYA Division' },
+  { name: 'SANAVIYYA', icon: '🌟', color: 'pink', count: 'SANAVIYYA Division' },
+  { name: 'House', icon: '🏆', color: 'blue', count: 'House Events' },
+  { name: 'General', icon: '🎭', color: 'green', count: 'Open to Everyone' },
 ]
 
 const features = [
-  { icon: 'ðŸ‘¥', title: 'Our Teams', desc: 'Explore teams, divisions and participating students.', link: '/teams' },
-  { icon: 'ðŸŽ¤', title: 'Events', desc: 'Discover competitions, categories and event details.', link: '/events' },
-  { icon: 'ðŸ…', title: 'Leaderboard', desc: 'Follow team scores and competition standings.', link: '/leaderboard' },
-  { icon: 'ðŸ“¸', title: 'Photo Studio', desc: 'Create your own fest profile picture with custom frames.', link: '/studio' },
+  { icon: '👥', title: 'Our Teams', desc: 'Explore teams, divisions and participating students.', link: '/teams' },
+  { icon: '🎤', title: 'Events', desc: 'Discover competitions, categories and event details.', link: '/events' },
+  { icon: '🏅', title: 'Leaderboard', desc: 'Follow team scores and competition standings.', link: '/leaderboard' },
+  { icon: '📸', title: 'Photo Studio', desc: 'Create your own fest profile picture with custom frames.', link: '/studio' },
 ]
 
 export default function HomePage() {
   const { settings, teams, announcements, events } = useFest()
+
   const heroRef = useRef(null)
 
   useEffect(() => {
@@ -113,7 +114,7 @@ export default function HomePage() {
 
           <div className="iqdam-hero__actions">
             <Link to="/events" className="iqdam-hero__button iqdam-hero__button--primary">
-              Explore Events <span aria-hidden="true">â†—</span>
+              Explore Events <span aria-hidden="true">↗</span>
             </Link>
             <Link to="/leaderboard" className="iqdam-hero__button iqdam-hero__button--secondary">
               View Leaderboard
@@ -124,13 +125,13 @@ export default function HomePage() {
         <a className="iqdam-hero__scroll" href="#features">
           <span className="iqdam-hero__scroll-line" aria-hidden="true" />
           <span>DISCOVER THE EXPERIENCE</span>
-          <span className="iqdam-hero__scroll-arrow" aria-hidden="true">â†“</span>
+          <span className="iqdam-hero__scroll-arrow" aria-hidden="true">↓</span>
         </a>
       </section>
 
       {announcements.length > 0 && (
         <section className="announcements-banner">
-          <div className="section-kicker">ðŸ“¢ LATEST ANNOUNCEMENTS</div>
+          <div className="section-kicker">📢 LATEST ANNOUNCEMENTS</div>
           <div className="announcements-grid">
             {announcements.slice(0, 3).map((item) => (
               <div className="announcement-card" key={item.id}>
@@ -165,14 +166,14 @@ export default function HomePage() {
               </div>
               <h3>{feature.title}</h3>
               <p>{feature.desc}</p>
-              <span className="feature-arrow">â†—</span>
+              <span className="feature-arrow">↗</span>
             </Link>
           ))}
         </div>
       </section>
 
       <section className="events-section" id="events">
-        <div className="section-kicker">COMPETE â€¢ CREATE â€¢ CONQUER</div>
+        <div className="section-kicker">COMPETE • CREATE • CONQUER</div>
         <div className="section-heading">
           <div>
             <h2>Explore the <span>Events.</span></h2>
@@ -198,7 +199,7 @@ export default function HomePage() {
                   </span>
                   <h3>{category.name}</h3>
                 </div>
-                <span className="category-arrow">â†—</span>
+                <span className="category-arrow">↗</span>
               </Link>
             )
           })}
@@ -213,7 +214,7 @@ export default function HomePage() {
             Discover the teams, meet their members and follow their
             journey throughout the festival.
           </p>
-          <Link to="/teams" className="primary-button">Meet the Teams â†—</Link>
+          <Link to="/teams" className="primary-button">Meet the Teams ↗</Link>
         </div>
 
         <div className="team-placeholder">
@@ -237,12 +238,12 @@ export default function HomePage() {
       </section>
 
       <section className="closing-section" id="contact">
-        <div className="closing-decoration">âœ³</div>
+        <div className="closing-decoration">✳</div>
         <div className="section-kicker">YOUR MOMENT. YOUR STAGE.</div>
         <h2>Make it<br /><span>unforgettable.</span></h2>
         <p>Create your official festival frame in the Photo Studio or check the live leaderboard.</p>
         <div className="hero-actions" style={{ justifyContent: 'center' }}>
-          <Link to="/studio" className="primary-button">Open Photo Studio â†—</Link>
+          <Link to="/studio" className="primary-button">Open Photo Studio ↗</Link>
           <Link to="/leaderboard" className="secondary-button">View Leaderboard</Link>
         </div>
       </section>
