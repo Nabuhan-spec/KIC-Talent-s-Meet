@@ -1,15 +1,15 @@
-﻿import { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
 import ConstellationCanvas from '../components/ConstellationCanvas'
 import './HomePage.css'
 
 const categories = [
-  { name: 'BAKALOORIYA', icon: '🎓', color: 'purple', count: 'BAKALOORIYA Division' },
-  { name: 'ULYA', icon: '⚡', color: 'orange', count: 'ULYA Division' },
-  { name: 'SANAVIYYA', icon: '🌟', color: 'pink', count: 'SANAVIYYA Division' },
-  { name: 'House', icon: '🏆', color: 'blue', count: 'House Events' },
-  { name: 'General', icon: '🎭', color: 'green', count: 'Open to Everyone' },
+  { name: 'BAKALOORIYA', icon: '\u{1F393}', color: 'purple', count: 'BAKALOORIYA Division' },
+  { name: 'ULYA', icon: '\u26A1', color: 'orange', count: 'ULYA Division' },
+  { name: 'SANAVIYYA', icon: '\u{1F31F}', color: 'pink', count: 'SANAVIYYA Division' },
+  { name: 'House', icon: '\u{1F3C6}', color: 'blue', count: 'House Events' },
+  { name: 'General', icon: '\u{1F3AD}', color: 'green', count: 'Open to Everyone' },
 ]
 
 const features = [
