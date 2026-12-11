@@ -202,7 +202,10 @@ export function FestProvider({ children }) {
         supabase.from('teams').select('*').order('name'),
         supabase.from('divisions').select('*').order('name'),
         supabase.from('members').select('*').order('name'),
-        supabase.from('events').select('*').order('event_date'),
+        supabase.from('events')
+  .select('*')
+  .order('sort_order', { ascending: true })
+  .order('event_date', { ascending: true }),
         supabase.from('announcements').select('*').eq('is_published', true).order('created_at', { ascending: false }),
         supabase.from('officials').select('*').order('display_order'),
         supabase.from('results').select('*'),
