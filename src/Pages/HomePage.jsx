@@ -1,8 +1,10 @@
+import ThemeMusic from '../components/ThemeMusic'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useFest } from '../context/festcontext'
 import ConstellationCanvas from '../components/ConstellationCanvas'
 import './HomePage.css'
+
 
 const categories = [
   { name: 'BAKALOORIYA', icon: '🎓', color: 'purple', count: 'BAKALOORIYA Division' },
@@ -21,7 +23,7 @@ const features = [
 
 export default function HomePage() {
   const { settings, teams, announcements, events } = useFest()
-
+  
   const heroRef = useRef(null)
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export default function HomePage() {
 
   return (
     <>
+      <ThemeMusic />
       <section className="iqdam-hero" id="home" ref={heroRef}>
         <div className="iqdam-hero__atmosphere" aria-hidden="true" />
         <div className="iqdam-hero__planes" aria-hidden="true">

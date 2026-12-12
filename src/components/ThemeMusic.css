@@ -1,0 +1,138 @@
+
+.theme-music {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 9999;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.mascot {
+  position: relative;
+  width: 145px;
+  animation: mascotFloat 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.mascot-image {
+  width: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.headphones {
+  position: absolute;
+  width: 57%;
+  height: 35%;
+  left: 21.5%;
+  top: 1%;
+  opacity: 0;
+  transform: translateY(-15px) scale(.7);
+  transition: all .5s ease;
+}
+
+.headband {
+  position: absolute;
+  width: 76%;
+  height: 100%;
+  left: 12%;
+  border: 5px solid #ffb84d;
+  border-bottom: 0;
+  border-radius: 100px 100px 0 0;
+}
+
+.ear {
+  position: absolute;
+  top: 55%;
+  width: 17%;
+  height: 35%;
+  background: linear-gradient(135deg, #ffb84d, #a77bff);
+  border-radius: 9px;
+}
+
+.left-ear { left: 4%; }
+.right-ear { right: 4%; }
+
+.is-playing .headphones {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.music-play-button {
+  pointer-events: auto;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  border: 1px solid #a77bff;
+  background: #171226;
+  color: #ffb84d;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 20px #a77bff55;
+  transition: .3s ease;
+}
+
+.music-play-button svg {
+  width: 23px;
+  height: 23px;
+}
+
+.music-play-button:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 25px #ff6b9a88;
+}
+
+.is-playing .music-play-button {
+  background: linear-gradient(135deg, #ffb84d, #ff6b9a);
+  color: #171226;
+}
+
+.music-notes {
+  position: absolute;
+  top: 5px;
+  right: -15px;
+  color: #ffb84d;
+  font-size: 25px;
+  animation: notesFloat 1.5s ease-in-out infinite;
+}
+
+.music-notes span {
+  margin: 4px;
+}
+
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes notesFloat {
+  0%, 100% { transform: translateY(5px); opacity: .5; }
+  50% { transform: translateY(-12px); opacity: 1; }
+}
+
+@media (max-width: 600px) {
+  .theme-music {
+    right: 12px;
+    bottom: 15px;
+  }
+
+  .mascot {
+    width: 105px;
+  }
+
+  .music-play-button {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot,
+  .music-notes {
+    animation: none;
+  }
+}
