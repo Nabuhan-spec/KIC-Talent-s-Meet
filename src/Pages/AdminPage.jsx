@@ -3306,6 +3306,8 @@ const addResult = async (e) => {
       )}
 
       {/* 5. RESULTS */}
+    
+      {/* 5. RESULTS */}
       {activeTab === 'Results' && (
         <div className="admin-panel-box">
           <h2>Publish Competition Result</h2>
@@ -3314,55 +3316,57 @@ const addResult = async (e) => {
             onSubmit={addResult}
             className="admin-grid-2"
           >
+            {/* SEARCH AND SELECT EVENT */}
+            <div>
+              <input
+                type="text"
+                placeholder="Search event by name or category..."
+                value={resultEventSearch}
+                onChange={(e) =>
+                  setResultEventSearch(e.target.value)
+                }
+              />
+
+              <select
+                value={resultForm.event_id}
+                onChange={(e) =>
+                  setResultForm({
+                    ...resultForm,
+                    event_id: e.target.value,
+                    member_id: '',
+                    team_id: '',
+                  })
+                }
+                required
+              >
+                <option value="">-- Select Event --</option>
+
+                {events
+                  .filter((event) =>
+                    `${event.name} ${event.category}`
+                      .toLowerCase()
+                      .includes(
+                        resultEventSearch.trim().toLowerCase()
+                      )
+                  )
+                  .map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.name} ({event.category})
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            {/* SELECT WINNING STUDENT */}
             <select
-              value={resultForm.event_id}
+              value={resultForm.member_id}
               onChange={(e) =>
                 setResultForm({
                   ...resultForm,
-                  event_id: e.target.value,
-                  member_id: '',
-                  team_id: '',
+                  member_id: e.target.value,
                 })
               }
-              required
             >
-             
-<div>
-  <input
-    type="text"
-    placeholder="Search event by name or category..."
-    value={resultEventSearch}
-    onChange={(e) => setResultEventSearch(e.target.value)}
-  />
-
-  <select
-    value={resultForm.event_id}
-    onChange={(e) =>
-      setResultForm({
-        ...resultForm,
-        event_id: e.target.value,
-        member_id: '',
-        team_id: '',
-      })
-    }
-    required
-  >
-    <option value="">-- Select Event --</option>
-
-    {events
-      .filter((event) =>
-        `${event.name} ${event.category}`
-          .toLowerCase()
-          .includes(resultEventSearch.toLowerCase())
-      )
-      .map((event) => (
-        <option key={event.id} value={event.id}>
-          {event.name} ({event.category})
-        </option>
-      ))}
-  </select>
-</div>
-
               <option value="">
                 {resultForm.event_id
                   ? resultParticipants.length
@@ -3381,6 +3385,7 @@ const addResult = async (e) => {
               ))}
             </select>
 
+            {/* SELECT WINNING TEAM */}
             <select
               value={resultForm.team_id}
               onChange={(e) =>
@@ -3404,6 +3409,7 @@ const addResult = async (e) => {
               ))}
             </select>
 
+            {/* SELECT POSITION */}
             <select
               value={resultForm.position}
               onChange={(e) =>
@@ -3418,6 +3424,7 @@ const addResult = async (e) => {
               <option value={3}>3rd Place (Third)</option>
             </select>
 
+            {/* ENTER POINTS */}
             <input
               type="number"
               step="0.5"
@@ -3433,14 +3440,17 @@ const addResult = async (e) => {
             />
 
             <button
-  type="submit"
-  className="primary-button"
-  disabled={resultSubmitting}
->
-  {resultSubmitting ? 'Publishing...' : 'Publish Result'}
-</button>
+              type="submit"
+              className="primary-button"
+              disabled={resultSubmitting}
+            >
+              {resultSubmitting
+                ? 'Publishing...'
+                : 'Publish Result'}
+            </button>
           </form>
 
+          {/* PUBLISHED RESULTS */}
           <div
             className="admin-list"
             style={{ marginTop: '24px' }}
@@ -3480,6 +3490,7 @@ const addResult = async (e) => {
           </div>
         </div>
       )}
+
 
       {/* 6. OFFICIALS & NEWS */}
       {activeTab === 'Officials & News' && (
