@@ -156,7 +156,7 @@ export default function AdminPage() {
     event_id: '',
     member_id: '',
   })
-
+const [resultEventSearch, setResultEventSearch] = useState('')
   const [resultForm, setResultForm] = useState({
     event_id: '',
     member_id: '',
@@ -3326,27 +3326,43 @@ const addResult = async (e) => {
               }
               required
             >
-              <option value="">-- Select Event --</option>
+             
+<div>
+  <input
+    type="text"
+    placeholder="Search event by name or category..."
+    value={resultEventSearch}
+    onChange={(e) => setResultEventSearch(e.target.value)}
+  />
 
-              {events.map((event) => (
-                <option
-                  key={event.id}
-                  value={event.id}
-                >
-                  {event.name} ({event.category})
-                </option>
-              ))}
-            </select>
+  <select
+    value={resultForm.event_id}
+    onChange={(e) =>
+      setResultForm({
+        ...resultForm,
+        event_id: e.target.value,
+        member_id: '',
+        team_id: '',
+      })
+    }
+    required
+  >
+    <option value="">-- Select Event --</option>
 
-            <select
-              value={resultForm.member_id}
-              onChange={(e) =>
-                setResultForm({
-                  ...resultForm,
-                  member_id: e.target.value,
-                })
-              }
-            >
+    {events
+      .filter((event) =>
+        `${event.name} ${event.category}`
+          .toLowerCase()
+          .includes(resultEventSearch.toLowerCase())
+      )
+      .map((event) => (
+        <option key={event.id} value={event.id}>
+          {event.name} ({event.category})
+        </option>
+      ))}
+  </select>
+</div>
+
               <option value="">
                 {resultForm.event_id
                   ? resultParticipants.length
