@@ -146,7 +146,7 @@ export default function AdminPage() {
     event_type: 'stage',
     status: 'upcoming',
   })
-
+const [eventListSearch, setEventListSearch] = useState('')
   const [editingEventId, setEditingEventId] = useState(null)
 
   // PARTICIPANT REGISTRATION
@@ -2919,202 +2919,225 @@ const addResult = async (e) => {
       {/* 4. EVENTS & ROSTER */}
       {activeTab === 'Events & Roster' && (
         <div className="admin-split">
-          {/* CREATE / EDIT EVENT */}
-          <div className="admin-panel-box">
-            <h2>
-              {editingEventId ? 'Edit Event' : 'Create Event'}
-            </h2>
+         
+{/* CREATE / EDIT EVENT */}
+<div className="admin-panel-box">
+  <h2>
+    {editingEventId ? 'Edit Event' : 'Create Event'}
+  </h2>
 
-            <form
-              onSubmit={
-                editingEventId ? updateEvent : addEvent
-              }
-              className="admin-form"
-            >
-              <input
-                type="text"
-                placeholder="Event Name (e.g., Classical Solo Song)"
-                value={eventForm.name}
-                onChange={(e) =>
-                  setEventForm({
-                    ...eventForm,
-                    name: e.target.value,
-                  })
-                }
-                required
-              />
+  <form
+    onSubmit={editingEventId ? updateEvent : addEvent}
+    className="admin-form"
+  >
+    <input
+      type="text"
+      placeholder="Event Name (e.g., Classical Solo Song)"
+      value={eventForm.name}
+      onChange={(e) =>
+        setEventForm({
+          ...eventForm,
+          name: e.target.value,
+        })
+      }
+      required
+    />
 
-              <select
-                value={eventForm.category}
-                onChange={(e) =>
-                  setEventForm({
-                    ...eventForm,
-                    category: e.target.value,
-                  })
-                }
-              >
-                <option value="BAKALOORIYA">
-                  BAKALOORIYA
-                </option>
-                <option value="ULYA">ULYA</option>
-                <option value="SANAVIYYA">SANAVIYYA</option>
-                <option value="HOUSE">House</option>
-                <option value="GENERAL">General</option>
-              </select>
+    <select
+      value={eventForm.category}
+      onChange={(e) =>
+        setEventForm({
+          ...eventForm,
+          category: e.target.value,
+        })
+      }
+    >
+      <option value="BAKALOORIYA">BAKALOORIYA</option>
+      <option value="ULYA">ULYA</option>
+      <option value="SANAVIYYA">SANAVIYYA</option>
+      <option value="HOUSE">House</option>
+      <option value="GENERAL">General</option>
+    </select>
 
-              <input
-                type="text"
-                placeholder="Venue (e.g., Stage 1 - Main Hall)"
-                value={eventForm.venue}
-                onChange={(e) =>
-                  setEventForm({
-                    ...eventForm,
-                    venue: e.target.value,
-                  })
-                }
-              />
+    <input
+      type="text"
+      placeholder="Venue (e.g., Stage 1 - Main Hall)"
+      value={eventForm.venue}
+      onChange={(e) =>
+        setEventForm({
+          ...eventForm,
+          venue: e.target.value,
+        })
+      }
+    />
 
-              <input
-                type="datetime-local"
-                value={eventForm.event_date}
-                onChange={(e) =>
-                  setEventForm({
-                    ...eventForm,
-                    event_date: e.target.value,
-                  })
-                }
-              />
+    <input
+      type="datetime-local"
+      value={eventForm.event_date}
+      onChange={(e) =>
+        setEventForm({
+          ...eventForm,
+          event_date: e.target.value,
+        })
+      }
+    />
 
-              <input
-                type="number"
-                min="1"
-                step="1"
-                placeholder="Duration in minutes"
-                value={eventForm.duration_minutes}
-                onChange={(e) =>
-                  setEventForm({
-                    ...eventForm,
-                    duration_minutes: e.target.value,
-                  })
-                }
-                required
-              />
+    <input
+      type="number"
+      min="1"
+      step="1"
+      placeholder="Duration in minutes"
+      value={eventForm.duration_minutes}
+      onChange={(e) =>
+        setEventForm({
+          ...eventForm,
+          duration_minutes: e.target.value,
+        })
+      }
+      required
+    />
 
-              <select
-                value={eventForm.event_type}
-                onChange={(e) =>
-                  setEventForm({
-                    ...eventForm,
-                    event_type: e.target.value,
-                  })
-                }
-              >
-                <option value="stage">Stage Event</option>
-                <option value="off-stage">
-                  Off-Stage Event
-                </option>
-              </select>
+    <select
+      value={eventForm.event_type}
+      onChange={(e) =>
+        setEventForm({
+          ...eventForm,
+          event_type: e.target.value,
+        })
+      }
+    >
+      <option value="stage">Stage Event</option>
+      <option value="off-stage">Off-Stage Event</option>
+    </select>
 
-              <textarea
-                rows="2"
-                placeholder="Event rules or description"
-                value={eventForm.description}
-                onChange={(e) =>
-                  setEventForm({
-                    ...eventForm,
-                    description: e.target.value,
-                  })
-                }
-              />
+    <textarea
+      rows="2"
+      placeholder="Event rules or description"
+      value={eventForm.description}
+      onChange={(e) =>
+        setEventForm({
+          ...eventForm,
+          description: e.target.value,
+        })
+      }
+    />
 
-              <div
+    <div
+      style={{
+        display: 'flex',
+        gap: '10px',
+        flexWrap: 'wrap',
+      }}
+    >
+      <button
+        type="submit"
+        disabled={busy}
+        className="primary-button"
+      >
+        {busy
+          ? 'Saving...'
+          : editingEventId
+            ? 'Save Event Changes'
+            : 'Create Event'}
+      </button>
+
+      {editingEventId && (
+        <button
+          type="button"
+          onClick={resetEventForm}
+          className="secondary-button"
+        >
+          Cancel Editing
+        </button>
+      )}
+    </div>
+  </form>
+
+  {/* SEARCH EVENTS */}
+  <input
+    type="text"
+    placeholder="Search event by name or category..."
+    value={eventListSearch}
+    onChange={(e) => setEventListSearch(e.target.value)}
+    style={{
+      width: '100%',
+      padding: '12px',
+      marginTop: '16px',
+      marginBottom: '12px',
+      borderRadius: '8px',
+    }}
+  />
+
+  {/* EVENT LIST */}
+  <div className="admin-list">
+    {events
+      .filter((event) =>
+        `${event.name} ${event.category}`
+          .toLowerCase()
+          .includes(eventListSearch.toLowerCase())
+      )
+      .map((event) => {
+        const state = getEventState(event)
+
+        return (
+          <div
+            className="admin-list-item"
+            key={event.id}
+          >
+            <span>
+              <strong>{event.name}</strong>{' '}
+              [{event.category}]
+
+              <small
                 style={{
-                  display: 'flex',
-                  gap: '10px',
-                  flexWrap: 'wrap',
+                  display: 'block',
+                  color: 'var(--muted)',
+                  marginTop: '4px',
                 }}
               >
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="primary-button"
-                >
-                  {busy
-                    ? 'Saving...'
-                    : editingEventId
-                      ? 'Save Event Changes'
-                      : 'Create Event'}
-                </button>
+                {event.event_type === 'off-stage'
+                  ? 'Off-stage'
+                  : 'Stage'}{' '}
+                · {event.duration_minutes || 60} min · {state}
+              </small>
+            </span>
 
-                {editingEventId && (
-                  <button
-                    type="button"
-                    onClick={resetEventForm}
-                    className="secondary-button"
-                  >
-                    Cancel Editing
-                  </button>
-                )}
-              </div>
-            </form>
+            <div
+              style={{
+                display: 'flex',
+                gap: '8px',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => editEvent(event)}
+                className="secondary-button"
+              >
+                Edit
+              </button>
 
-            <div className="admin-list">
-              {events.map((event) => {
-                const state = getEventState(event)
-
-                return (
-                  <div
-                    className="admin-list-item"
-                    key={event.id}
-                  >
-                    <span>
-                      <strong>{event.name}</strong>{' '}
-                      [{event.category}]
-
-                      <small
-                        style={{
-                          display: 'block',
-                          color: 'var(--muted)',
-                          marginTop: '4px',
-                        }}
-                      >
-                        {event.event_type === 'off-stage'
-                          ? 'Off-stage'
-                          : 'Stage'}{' '}
-                        · {event.duration_minutes || 60} min ·{' '}
-                        {state}
-                      </small>
-                    </span>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: '8px',
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => editEvent(event)}
-                        className="secondary-button"
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          deleteRow('events', event.id)
-                        }
-                        className="delete-btn"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
+              <button
+                type="button"
+                onClick={() => deleteRow('events', event.id)}
+                className="delete-btn"
+              >
+                Delete
+              </button>
             </div>
           </div>
+        )
+      })}
+
+    {events.filter((event) =>
+      `${event.name} ${event.category}`
+        .toLowerCase()
+        .includes(eventListSearch.toLowerCase())
+    ).length === 0 && (
+      <p>No matching events found.</p>
+    )}
+  </div>
+</div>
+
 
           {/* REGISTER PARTICIPANT */}
           <div className="admin-panel-box">
