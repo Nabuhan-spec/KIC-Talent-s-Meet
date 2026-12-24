@@ -8,6 +8,7 @@ import { getYouTubeVideoId } from '../lib/youtube'
 const TABS = [
   'Branding',
   'Live Stream',
+  'Website Access',
   'Teams & Divisions',
   'Team Leadership & Access',
   'Team Submission Control',
@@ -668,7 +669,46 @@ const [resultEventSearch, setResultEventSearch] = useState('')
       </div>
     )
   }
+const toggleMaintenanceMode = async () => {
+  if (!isAdmin || busy) return
 
+  const nextMode = !settings?.maintenance_mode
+
+  const confirmed = window.confirm(
+    nextMode
+      ? 'Enable maintenance mode? Public visitors will no longer be able to access the website.'
+      : 'Disable maintenance mode? The public website will become accessible again.'
+  )
+
+  if (!confirmed) return
+
+  setBusy(true)
+  setMsg('')
+
+  try {
+    const { error } = await supabase
+      .from('festival_settings')
+      .update({
+        maintenance_mode: nextMode,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', 1)
+
+    if (error) throw error
+
+    await refreshData()
+
+    setMsg(
+      nextMode
+        ? 'Maintenance mode enabled. Public website is now closed.'
+        : 'Maintenance mode disabled. Public website is now open.'
+    )
+  } catch (error) {
+    alert(error.message || 'Unable to update website access.')
+  } finally {
+    setBusy(false)
+  }
+}
   const currentBrand = brandForm || settings
 
   // SAVE FESTIVAL BRANDING
@@ -1687,6 +1727,55 @@ const addResult = async (e) => {
           </button>
         ))}
       </div>
+
+{/* WEBSITE ACCESS */}
+{activeTab === 'Website Access' && (
+  <div className="admin-panel-box">
+    <h2>Website Access Control</h2>
+
+    <p style={{ marginBottom: '20px' }}>
+      Control whether the public can access the festival website.
+      The admin dashboard will remain accessible.
+    </p>
+
+    <div
+      style={{
+        padding: '20px',
+        borderRadius: '12px',
+        background: settings?.maintenance_mode
+          ? '#fff0e9'
+          : '#edf7ed',
+        marginBottom: '20px',
+      }}
+    >
+      <h3>
+        Current status:{' '}
+        {settings?.maintenance_mode
+          ? 'Maintenance Mode ON'
+          : 'Website OPEN'}
+      </h3>
+
+      <p style={{ marginTop: '8px' }}>
+        {settings?.maintenance_mode
+          ? 'Public visitors currently see the maintenance page.'
+          : 'Public visitors can currently access the website.'}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      className="primary-button"
+      onClick={toggleMaintenanceMode}
+      disabled={busy}
+    >
+      {busy
+        ? 'Updating...'
+        : settings?.maintenance_mode
+          ? 'Disable Maintenance Mode'
+          : 'Enable Maintenance Mode'}
+    </button>
+  </div>
+)}
 
       {/* 1. BRANDING */}
       {activeTab === 'Branding' && (
