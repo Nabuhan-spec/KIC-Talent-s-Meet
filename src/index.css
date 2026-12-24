@@ -1,17 +1,145 @@
-* {
-  box-sizing: border-box;
-}
 
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
+.iqdam-loader {
   min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #0b1020;
+  color: #f0f2f5;
+  text-align: center;
+  padding: 24px;
 }
 
-#root {
-  min-height: 100vh;
+.iqdam-loader__content {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.iqdam-loader__logo {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+}
+
+.iqdam-loader__water {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #65d5e8 0%,
+    #399fbe 48%,
+    #d6b878 100%
+  );
+  clip-path: inset(100% 0 0);
+  mask-image: url('/iqdam-symbol.png');
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-image: url('/iqdam-symbol.png');
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  animation: iqdam-logo-fill 3.2s cubic-bezier(.36, .04, .22, 1) infinite;
+}
+
+.iqdam-loader__water::before {
+  position: absolute;
+  top: 100%;
+  left: -12%;
+  width: 124%;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    rgba(234, 240, 247, .95),
+    rgba(101, 213, 232, .75) 45%,
+    transparent 76%
+  );
+  content: '';
+  filter: drop-shadow(0 0 8px rgba(101, 213, 232, .65));
+  animation: iqdam-waterline-rise 3.2s cubic-bezier(.36, .04, .22, 1) infinite;
+}
+
+.iqdam-loader__identity {
+  display: grid;
+  gap: 7px;
+}
+
+.iqdam-loader__identity strong {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.iqdam-loader__identity strong span {
+  color: #d6b878;
+}
+
+.iqdam-loader__identity > span {
+  color: #91a0b5;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .22em;
+}
+
+.iqdam-loader__status {
+  margin: 8px 0 0;
+  color: #aab6c5;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.iqdam-loader__progress {
+  width: min(150px, 46vw);
+  height: 2px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(145, 160, 181, .2);
+}
+
+.iqdam-loader__progress span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d6b878, #65d5e8);
+  animation: iqdam-loader-progress 1.65s ease-in-out infinite;
+}
+
+@keyframes iqdam-logo-fill {
+  0%, 12% { clip-path: inset(100% 0 0); }
+  70%, 84% { clip-path: inset(0); }
+  100% { clip-path: inset(100% 0 0); }
+}
+
+@keyframes iqdam-waterline-rise {
+  0%, 12% { top: 100%; opacity: 0; }
+  20% { opacity: 1; }
+  70%, 84% { top: 0; opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+@keyframes iqdam-loader-progress {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(360%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iqdam-loader__water,
+  .iqdam-loader__water::before,
+  .iqdam-loader__progress span {
+    animation: none !important;
+  }
+
+  .iqdam-loader__water {
+    clip-path: inset(48% 0 0);
+  }
+
+  .iqdam-loader__water::before {
+    top: 48%;
+    opacity: 1;
+  }
 }

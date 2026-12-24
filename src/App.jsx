@@ -14,6 +14,29 @@ import LivePage from "./Pages/LivePage";
 import LaunchPage from "./Pages/LaunchPage";
 import TeamDashboard from "./Pages/TeamDashboard";
 
+function LoadingPage() {
+  return (
+    <main className="iqdam-loader">
+      <div className="iqdam-loader__content">
+        <div className="iqdam-loader__logo">
+          <div className="iqdam-loader__water" />
+        </div>
+
+        <div className="iqdam-loader__identity">
+          <strong>IQDAM<span>.</span></strong>
+          <span>PROGRESS WITH PURPOSE</span>
+        </div>
+
+        <p className="iqdam-loader__status">Preparing your experience</p>
+
+        <div className="iqdam-loader__progress">
+          <span />
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function MaintenancePage() {
   return (
     <main
@@ -29,14 +52,7 @@ function MaintenancePage() {
       }}
     >
       <div style={{ maxWidth: "560px" }}>
-        <p
-          style={{
-            letterSpacing: "4px",
-            fontSize: "12px",
-            fontWeight: "700",
-            color: "#789575",
-          }}
-        >
+        <p style={{ letterSpacing: "4px", fontSize: "12px", fontWeight: "700", color: "#789575" }}>
           IQDAM · KIC
         </p>
 
@@ -61,16 +77,10 @@ function AppRoutes() {
   const location = useLocation();
   const { settings, initialLoadComplete } = useFest();
 
-  // Wait for settings before deciding whether to show maintenance.
   if (!initialLoadComplete) {
-    return (
-      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
-        Loading...
-      </div>
-    );
+    return <LoadingPage />;
   }
 
-  // Keep the admin route available during maintenance.
   if (settings?.maintenance_mode && location.pathname !== "/admin") {
     return <MaintenancePage />;
   }
